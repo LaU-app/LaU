@@ -8,7 +8,7 @@ function owner() {
   if (!(localStorage.getItem('auth_token') || sessionStorage.getItem('auth_token'))) return null;
   try { return JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || 'null')?.id ?? null; } catch { return null; }
 }
-function requireOwner() { const id = owner(); if (!id) throw new Error('Inicia sesión para gestionar tus tareas.'); return id; }
+function requireOwner() { const id = owner(); if (!id) throw new Error('Iniciá sesión para gestionar tus tareas.'); return id; }
 const retryable = error => !error.response || error.response.status >= 500;
 function serialize(work) { const result = pending.then(work); pending = result.catch(() => {}); return result; }
 async function cachedRead(path, params, key) {

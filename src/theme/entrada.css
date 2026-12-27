@@ -1,0 +1,23 @@
+/* Formularios de entrada: acceso, registro, universidad y recuperación */
+.formulario { display: grid; gap: 16px; margin-top: 18px; }
+.formulario .lau-boton--ancho { min-height: 50px; }
+.formulario__error { margin: 0; padding: 12px 14px; border-radius: var(--lau-r-1); background: var(--lau-peligro-suave); }
+.formulario__fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin: -8px 0 -4px; }
+.formulario__fila a, .pie a { display: inline-flex; align-items: center; min-height: 44px; color: var(--lau-accion); font-weight: 650; }
+.recordar { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.recordar input { width: 22px; height: 22px; accent-color: var(--lau-marca); }
+.separa { display: flex; align-items: center; gap: 12px; margin: 16px 0 12px; color: var(--lau-tinta-2); font-size: 0.9375rem; }
+.separa::before, .separa::after { content: ''; flex: 1; height: 1px; background: var(--lau-linea); }
+.pie { margin: 8px 0 0; text-align: center; color: var(--lau-tinta-2); }
+
+/* Registro, paso 1: las tres opciones con borde blanco sobre el morado */
+.roles { display: grid; gap: 12px; margin-top: 24px; }
+.roles button { display: grid; gap: 1px; width: 100%; min-height: 62px; padding: 9px 18px; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 15px; background: transparent; color: #fff; text-align: center; cursor: pointer; transition: background-color var(--lau-t-toque) ease, color var(--lau-t-toque) ease, transform var(--lau-t-toque) var(--lau-curva); }
+.roles button:active { transform: scale(0.97); }
+.roles strong { font-size: 1.1875rem; font-weight: 600; letter-spacing: 0.01em; }
+.roles small { font-size: 0.9375rem; }
+.roles [aria-pressed='true'] { background: #fff; color: var(--lau-marca-fuerte); }
+.roles button:focus-visible { outline-color: #fff; outline-offset: 3px; border-radius: 15px; }
+.roles + .pie, .roles + .pie a { color: #fff; }
+.roles + .pie { margin-top: 20px; }
+@media (hover: hover) { .roles button:not([aria-pressed='true']):hover { background: rgba(255, 255, 255, 0.12); } }

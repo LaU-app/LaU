@@ -1,0 +1,120 @@
+/* LaU · piezas compartidas. Todo control tiene foco visible y un área táctil de 44 px. */
+html { font-family: var(--lau-texto); font-size: 100%; -webkit-text-size-adjust: 100%; background: var(--lau-papel); }
+body { font-size: 1rem; line-height: 1.5; color: var(--lau-tinta); background: var(--lau-papel); letter-spacing: 0; }
+h1, h2, h3, h4 { font-family: var(--lau-titular); font-weight: 650; line-height: 1.2; letter-spacing: -0.01em; margin: 0; color: inherit; text-wrap: balance; }
+button, input, textarea, select { font: inherit; letter-spacing: inherit; }
+ion-content { --background: var(--lau-papel); --color: var(--lau-tinta); }
+ion-button { text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+:where(a, button, input, textarea, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--lau-accion); outline-offset: 2px; border-radius: var(--lau-r-1); }
+:where(.ion-focused)::after { opacity: 0 !important; }
+[tabindex='-1']:focus { outline: none; }
+
+.solo-lector { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.solo-lector:is(a, button):focus-visible { width: auto; height: auto; clip-path: none; margin: 0; padding: 12px 16px; z-index: 2000; top: 8px; left: 8px; background: var(--lau-superficie); color: var(--lau-tinta); box-shadow: var(--lau-sombra-2); }
+
+/* La entrada quedó aprobada tal como está: conserva sus neutros cálidos aunque el resto de la app use los grises de LaU */
+html:not(.ion-palette-dark) .ion-page:has(.entrada-contenido, .hola) { --lau-papel: #faf9f6; --lau-papel-rgb: 250, 249, 246; --lau-superficie-2: #f2f0ea; --lau-linea: #e5e1d8; }
+
+/* ---- Botones ---- */
+.lau-boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 8px 18px; border: 1.5px solid transparent; border-radius: 999px; background: var(--lau-superficie-2); color: var(--lau-tinta); font-weight: 650; font-size: 1rem; line-height: 1.2; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background-color var(--lau-t-toque) ease, border-color var(--lau-t-toque) ease, transform var(--lau-t-toque) var(--lau-curva); }
+.lau-boton ion-icon { font-size: 1.25rem; flex: none; }
+.lau-boton:active { transform: scale(0.97); }
+.lau-boton:disabled { cursor: not-allowed; opacity: 0.55; }
+.lau-boton--primario { background: var(--lau-marca); color: var(--lau-sobre-marca); box-shadow: var(--lau-sombra-1); }
+.lau-boton--borde { background: transparent; border-color: var(--lau-linea-fuerte); }
+.lau-boton--texto { background: transparent; color: var(--lau-accion); padding-inline: 12px; }
+.lau-boton--peligro { background: var(--lau-peligro); color: var(--lau-sobre-peligro); }
+.lau-boton--ancho { width: 100%; }
+.lau-icono { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--lau-tinta-2); font-size: 1.5rem; text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform var(--lau-t-toque) var(--lau-curva), background-color var(--lau-t-toque) ease; }
+.lau-icono:active { transform: scale(0.9); }
+.lau-icono:disabled { opacity: 0.5; cursor: not-allowed; }
+@media (hover: hover) {
+  .lau-boton:not(:disabled):hover { background: var(--lau-linea); }
+  .lau-boton--primario:not(:disabled):hover { background: var(--lau-marca-fuerte); }
+  .lau-boton--texto:not(:disabled):hover { background: var(--lau-accion-suave); }
+  .lau-boton--peligro:not(:disabled):hover { background: var(--lau-peligro); filter: brightness(0.93); }
+  .lau-icono:not(:disabled):hover { background: var(--lau-superficie-2); color: var(--lau-tinta); }
+}
+
+/* ---- Campos ---- */
+.lau-campo { display: block; }
+.lau-campo > label, .lau-campo > .lau-campo__rotulo { display: block; margin-bottom: 6px; font-weight: 650; font-size: 0.9375rem; color: var(--lau-tinta); }
+.lau-entrada { width: 100%; min-height: 48px; padding: 11px 14px; border: 1.5px solid var(--lau-linea-fuerte); border-radius: var(--lau-r-2); background: var(--lau-superficie); color: var(--lau-tinta); font-size: 1rem; line-height: 1.5; appearance: none; caret-color: var(--lau-accion); }
+select.lau-entrada { padding-right: 40px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%); background-position: right 20px center, right 15px center; background-size: 5px 5px; background-repeat: no-repeat; }
+.lau-entrada::placeholder { color: var(--lau-tinta-3); opacity: 1; }
+.lau-entrada:focus-visible { outline-offset: 0; border-radius: var(--lau-r-2); border-color: var(--lau-accion); }
+.lau-entrada[aria-invalid='true'] { border-color: var(--lau-peligro); }
+.lau-ayuda { margin: 6px 0 0; font-size: 0.875rem; color: var(--lau-tinta-2); }
+.lau-error { display: flex; gap: 6px; align-items: flex-start; margin: 6px 0 0; font-size: 0.9375rem; color: var(--lau-peligro); }
+.lau-error ion-icon { flex: none; margin-top: 3px; }
+
+/* ---- Superficies y listas ---- */
+.lau-hoja { background: var(--lau-superficie); border: 1px solid var(--lau-linea); border-radius: var(--lau-r-2); }
+.lau-seccion { font-family: var(--lau-titular); font-size: 1.0625rem; font-weight: 650; }
+.lau-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 14px; border: 1.5px solid var(--lau-linea); border-radius: 999px; background: var(--lau-superficie); color: var(--lau-tinta-2); font-weight: 600; font-size: 0.9375rem; line-height: 1.2; white-space: nowrap; cursor: pointer; touch-action: manipulation; transition: background-color var(--lau-t-toque) ease, color var(--lau-t-toque) ease, transform var(--lau-t-toque) var(--lau-curva); }
+.lau-chip:active { transform: scale(0.96); }
+.lau-chip[aria-pressed='true'], .lau-chip[aria-selected='true'], .lau-chip[aria-checked='true'] { background: var(--lau-tinta); border-color: var(--lau-tinta); color: var(--lau-papel); }
+.lau-contador { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--lau-accion); color: var(--lau-sobre-accion); font-size: 0.75rem; font-weight: 700; line-height: 1; }
+
+/* Barritas de «está sonando», en la tarjeta y en la píldora */
+.ecualizador { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+.ecualizador i { width: 3px; height: 100%; border-radius: 2px; background: var(--tono); transform: scaleY(0.4); transform-origin: 50% 100%; animation: ecualizador 520ms ease-in-out infinite alternate; }
+.ecualizador i:nth-child(2) { animation-delay: -260ms; animation-duration: 640ms; } .ecualizador i:nth-child(3) { animation-delay: -120ms; animation-duration: 460ms; }
+@keyframes ecualizador { to { transform: scaleY(1); } }
+
+/* ---- Estados ---- */
+.lau-esqueleto { display: block; border-radius: var(--lau-r-1); background: var(--lau-superficie-2); animation: lau-latido 1.4s ease-in-out infinite; }
+@keyframes lau-latido { 50% { opacity: 0.5; } }
+
+/*
+ * Grilla de escritorio: navegación 220 · lectura hasta 720 · contexto 280, con 24 px entre zonas.
+ * La navegación vive en TabsPage; aquí solo se ordenan lectura y contexto. El contexto sale si no cabe.
+ */
+.lau-grilla { display: grid; grid-template-columns: minmax(0, 720px); align-content: start; width: 100%; }
+.lau-contexto { display: none; }
+@media (max-width: 767px) { .lau-grilla { grid-template-columns: minmax(0, 1fr); } }
+@media (min-width: 768px) { .lau-grilla { padding: 24px 24px 48px; justify-content: center; } }
+@media (min-width: 1100px) { .lau-grilla { justify-content: start; } }
+@media (min-width: 1300px) {
+  .lau-grilla { grid-template-columns: minmax(0, 720px) 280px; column-gap: 24px; padding-inline: 24px 0; }
+  .lau-contexto { display: block; }
+}
+ion-tabs.con-barra ion-content { --padding-bottom: calc(var(--lau-nav-space) + 20px); }
+ion-tabs.con-mini ion-content { --padding-bottom: calc(var(--lau-nav-space) + 90px); }
+.marco:has(ion-tab-bar.tab-bar-hidden) { --lau-nav-space: 0px; }
+.lau-barra__velo:has(+ .tab-bar-hidden) { display: none; }
+@media (min-width: 768px) { :root { --lau-nav-height: 0px; --lau-nav-offset: 0px; } }
+
+/* Mensajes: bandeja y conversación lado a lado cuando caben (ChatList y ChatDetail) */
+.mensajeria { display: flex; width: 100%; max-width: 1048px; height: 100%; }
+.mensajeria__bandeja { flex: 1; }
+.mensajeria__vacio { display: grid; place-items: center; flex: 1; }
+@media (min-width: 768px) { .mensajeria__bandeja { flex: 0 0 clamp(280px, 34%, 340px); border-right: 1px solid var(--lau-linea); } .mensajeria { border-right: 1px solid var(--lau-linea); } }
+
+/* ---- Avisos (toast) y alertas de Ionic ---- */
+ion-toast { --background: var(--lau-tinta); --color: var(--lau-papel); --button-color: var(--lau-papel); --border-radius: var(--lau-r-2); --box-shadow: var(--lau-sombra-2); font-size: 1rem; }
+ion-toast::part(button) { text-transform: none; letter-spacing: 0; font-weight: 700; font-size: 1rem; }
+ion-toast.error-toast, ion-toast.danger-toast { --background: var(--lau-peligro); --color: var(--lau-sobre-peligro); --button-color: var(--lau-sobre-peligro); }
+ion-alert { --max-width: 340px; }
+ion-alert .alert-wrapper { border-radius: var(--lau-r-3) !important; background: var(--lau-superficie) !important; color: var(--lau-tinta); }
+ion-alert .alert-title { font-family: var(--lau-titular); font-weight: 650; color: var(--lau-tinta) !important; }
+ion-alert .alert-message { color: var(--lau-tinta-2) !important; font-size: 1rem !important; }
+ion-alert .alert-button { text-transform: none !important; letter-spacing: 0 !important; font-weight: 650 !important; font-size: 1rem !important; min-height: 44px; color: var(--lau-accion) !important; }
+ion-alert .alert-button.alert-button-role-destructive { color: var(--lau-peligro) !important; }
+
+/* Movimiento reducido: los cambios son inmediatos o un fundido breve */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 1ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
+}
+
+/* ---- Movimiento compartido ---- */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Lo elegido viaja (v-marca en utils/escenas.js) */
+.con-marca { position: relative; }
+.con-marca > :not(.marca-viva) { position: relative; z-index: 1; }
+.marca-viva { position: absolute; left: 0; z-index: 0; pointer-events: none; transition: transform 420ms var(--lau-asiento), width 420ms var(--lau-asiento), opacity 160ms ease; }
+.marca-viva.es-linea { bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--lau-accion); }
+.marca-viva.es-pastilla { border-radius: 999px; background: var(--lau-tinta); }
+.marca-viva.es-blanca { top: 5px; bottom: 5px; border-radius: 999px; background: var(--lau-superficie); box-shadow: var(--lau-sombra-1); }
+.con-marca > .lau-chip[aria-pressed='true'] { background: none; border-color: transparent; }

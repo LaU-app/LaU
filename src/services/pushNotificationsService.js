@@ -201,6 +201,7 @@ class PushNotificationsService {
           type: data?.type,
           postId: data?.post_id,
           userId: data?.user_id,
+          mesa: data?.mesa, // código de la mesa de estudio
           notificationId: data?.notification_id,
           chatUserId: data?.chat_user_id, // Nuevo: ID del usuario del chat
           actionId: notification.actionId,

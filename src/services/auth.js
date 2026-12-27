@@ -69,13 +69,15 @@ export const AuthService = {
    * Guarda el usuario con o sin persistencia
    */
   setUser(user, rememberMe = false) {
+    const cuentaAnterior = this.getUser()?.id;
     const storage = rememberMe ? localStorage : sessionStorage;
     storage.setItem(USER_KEY, JSON.stringify(user));
 
     if (rememberMe) {
       localStorage.setItem(USER_KEY, JSON.stringify(user));
     }
-    window.dispatchEvent(new Event('study-account-changed'));
+    // Refrescar los datos de la misma cuenta no reinicia Estudio, carrito ni borrador
+    window.dispatchEvent(new Event(cuentaAnterior === user?.id ? 'lau-perfil' : 'study-account-changed'));
   },
 
   async register(data) {
@@ -220,25 +222,6 @@ export const AuthService = {
       const res = await api.post("/reportes", reportPayload);
       return res.data;
     } catch (error) {
-      throw error;
-    }
-  },
-
-  /**
-   * Obtiene los posts de un usuario específico (paginados)
-   * Usa el endpoint /posts/user/{id} del backend
-   */
-  async getUserPosts(userIdentifier, page = 1) {
-    try {
-      const res = await api.get(`/posts/user/${userIdentifier}`, {
-        params: { page },
-      });
-      return res.data;
-    } catch (error) {
-      // console.error(
-      //   "[AUTH] Error al obtener posts del usuario:",
-      //   error.message,
-      // );
       throw error;
     }
   },

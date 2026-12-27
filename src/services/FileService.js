@@ -30,7 +30,7 @@ export const openNativeFile = async (urlCompleta, nombreArchivoOriginal) => {
     // Arreglamos la URL para tu servidor (el truco del # y espacios)
     const partesUrl = urlCompleta.split('/');
     const nombreArchivoEnUrl = partesUrl.pop();
-    const urlSegura = partesUrl.join('/') + '/' + encodeURIComponent(nombreArchivoEnUrl);
+    const urlSegura = partesUrl.join('/') + '/' + encodeURIComponent(decodeURIComponent(nombreArchivoEnUrl));
 
     if (Capacitor.getPlatform() === 'web') {
         window.open(urlSegura, '_blank');

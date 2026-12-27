@@ -48,9 +48,10 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    if (error.response && error.response.status === 401) {
-      // Opcional: Redirigir a login si expira el token
-      // window.location.href = '/login';
+    // Token vencido o revocado: App.vue cierra la sesión local y lleva a entrar, una sola vez
+    const conToken = Boolean(error.config?.headers?.Authorization);
+    if (error.response?.status === 401 && conToken && !/\/auth\/(login|logout)/.test(error.config.url || "")) {
+      window.dispatchEvent(new CustomEvent("lau-sesion-vencida"));
     }
     return Promise.reject(error);
   },

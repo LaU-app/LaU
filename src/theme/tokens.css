@@ -1,0 +1,207 @@
+/*
+ * LaU · tokens semánticos. Única fuente de color, tipografía, forma y movimiento.
+ * Los componentes usan estos nombres; los valores cambian por tema con .ion-palette-dark.
+ * Contraste medido (WCAG 2.2): el texto normal queda en 4,5:1 o más y los bordes de controles en 3:1 o más.
+ */
+
+/* Titulares: Gabarito · Texto: Atkinson Hyperlegible Next. Ambas OFL, servidas desde la app, con tildes y ñ. */
+@font-face { font-family: 'Gabarito LaU'; font-weight: 400 900; font-display: swap; src: url('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson LaU'; font-weight: 200 800; font-display: swap; src: url('@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2') format('woff2'); }
+/* Las cifras salen de Gabarito: el único cero de Atkinson tiene una diagonal que LaU nunca usó */
+@font-face { font-family: 'Atkinson LaU'; font-weight: 200 800; font-display: swap; unicode-range: U+30-39; size-adjust: 106%; src: url('@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2') format('woff2'); }
+/* Righteous (OFL): la letra de los títulos de bienvenida, acceso y registro */
+@font-face { font-family: 'Righteous LaU'; font-weight: 400; font-display: swap; src: url('@fontsource/righteous/files/righteous-latin-400-normal.woff2') format('woff2'); }
+/* Mientras cargan: métricas ajustadas para que el texto no salte */
+@font-face { font-family: 'Atkinson respaldo'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); size-adjust: 97%; ascent-override: 98%; descent-override: 30%; line-gap-override: 0%; }
+@font-face { font-family: 'Gabarito respaldo'; src: local('Arial'), local('Liberation Sans'), local('Roboto'); size-adjust: 95%; ascent-override: 102%; descent-override: 26%; line-gap-override: 0%; }
+
+:root {
+  color-scheme: light;
+
+  --lau-papel: #f3f4f6;
+  --lau-papel-rgb: 243, 244, 246;
+  --lau-superficie: #ffffff;
+  --lau-superficie-2: #eceef3;
+  --lau-tinta: #172033;
+  --lau-tinta-rgb: 23, 32, 51;
+  --lau-tinta-2: #475065;
+  --lau-tinta-3: #626b7e;
+  --lau-linea: #e3e6ec;
+  --lau-linea-fuerte: #858173;
+
+  /* Morado LaU. marca = rellenos (igual en los dos temas, siempre con blanco); accion = texto, foco y bordes */
+  --lau-marca: #8a2be2;
+  --lau-marca-fuerte: #7220c4;
+  --lau-sobre-marca: #ffffff;
+  --lau-tapa: #8a2be2;
+  --lau-accion: #8a2be2;
+  --lau-accion-rgb: 138, 43, 226;
+  --lau-accion-fuerte: #6a1bb8;
+  --lau-accion-suave: #f3e9fd;
+  --lau-sobre-accion: #ffffff;
+
+  /* Los cuatro accesos de publicar, con los colores que ya mostraba LaU. -texto es la variante legible */
+  --lau-foto: #0054e9;
+  --lau-foto-suave: #e4edff;
+  --lau-archivo: #2dd55b;
+  --lau-archivo-suave: #dff8e6;
+  --lau-archivo-texto: #0e7431;
+
+  --lau-util: #137653;
+  --lau-util-suave: #e1f2ea;
+  --lau-encuesta: #ff6b35;
+  --lau-encuesta-suave: #ffe8dd;
+  --lau-encuesta-texto: #a83a0c;
+  --lau-sobre-encuesta: #172033;
+  --lau-musica: #8a2be2;
+  --lau-musica-suave: #f3e9fd;
+  --lau-peligro: #b3261e;
+  --lau-peligro-suave: #fbe9e7;
+  --lau-sobre-peligro: #ffffff;
+
+  /* Fondos de las miniaturas: dejan ver la transparencia sin competir con la cara */
+  --lau-retrato-fondo: #e9dcfb;
+
+  /* La etiqueta de papel es un objeto: se ve igual en los dos temas */
+  --lau-etiqueta: #fffdf5;
+  --lau-etiqueta-tinta: #172033;
+
+  --lau-sombra-1: 0 1px 2px rgba(23, 32, 51, 0.06);
+  --lau-sombra-2: 0 2px 4px rgba(23, 32, 51, 0.06), 0 10px 24px -8px rgba(23, 32, 51, 0.16);
+  --lau-sombra-3: 0 24px 64px -16px rgba(23, 32, 51, 0.32);
+  --lau-velo: rgba(23, 32, 51, 0.44);
+
+  --lau-marquesina: 'Righteous LaU', 'Gabarito respaldo', system-ui, sans-serif;
+  --lau-titular: 'Gabarito LaU', 'Gabarito respaldo', system-ui, sans-serif;
+  --lau-texto: 'Atkinson LaU', 'Atkinson respaldo', system-ui, sans-serif;
+
+  --lau-r-1: 8px;
+  --lau-r-2: 14px;
+  --lau-r-3: 22px;
+
+  /* Movimiento: mismos valores que TIEMPO y CURVAS en utils/movimiento.js */
+  --lau-t-toque: 140ms;
+  --lau-t-cambio: 240ms;
+  --lau-t-menu: 300ms;
+  --lau-t-entrada: 400ms;
+  --lau-curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --lau-asiento: cubic-bezier(0.22, 1.18, 0.36, 1);
+  --lau-desliza: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Navegación. --lau-nav-space lo usan las vistas para no quedar debajo de la barra. */
+  --lau-nav-height: 64px;
+  --lau-nav-offset: max(12px, env(safe-area-inset-bottom, 0px));
+  --lau-nav-space: calc(var(--lau-nav-height) + var(--lau-nav-offset));
+}
+
+.ion-palette-dark {
+  color-scheme: dark;
+
+  --lau-papel: #12161f;
+  --lau-papel-rgb: 18, 22, 31;
+  --lau-superficie: #1a202c;
+  --lau-superficie-2: #252c3a;
+  --lau-tinta: #eeece5;
+  --lau-tinta-rgb: 238, 236, 229;
+  --lau-tinta-2: #bcc2cf;
+  --lau-tinta-3: #99a1b2;
+  --lau-linea: #2d3546;
+  --lau-linea-fuerte: #717a8d;
+
+  --lau-tapa: #5a22a0;
+  --lau-accion: #c79bff;
+  --lau-accion-rgb: 199, 155, 255;
+  --lau-accion-fuerte: #dcc2ff;
+  --lau-accion-suave: #36234f;
+  --lau-sobre-accion: #1f0b38;
+
+  --lau-foto: #4d8dff;
+  --lau-foto-suave: #1b2f57;
+  --lau-archivo-suave: #163b23;
+  --lau-archivo-texto: #5fe486;
+
+  --lau-util: #66d1a2;
+  --lau-util-suave: #173a2e;
+  --lau-encuesta: #ff8656;
+  --lau-encuesta-suave: #43271c;
+  --lau-encuesta-texto: #ffa780;
+  --lau-musica: #b277ff;
+  --lau-musica-suave: #36234f;
+
+  --lau-retrato-fondo: #42305e;
+  --lau-peligro: #ff9d93;
+  --lau-peligro-suave: #45211f;
+  --lau-sobre-peligro: #33100c;
+
+  --lau-sombra-1: none;
+  --lau-sombra-2: 0 10px 28px -8px rgba(0, 0, 0, 0.6);
+  --lau-sombra-3: 0 24px 64px -12px rgba(0, 0, 0, 0.75);
+  --lau-velo: rgba(5, 8, 14, 0.66);
+}
+
+/* ---- Puente con Ionic ---- */
+:root {
+  --ion-font-family: var(--lau-texto);
+  --ion-background-color: var(--lau-papel);
+  --ion-background-color-rgb: var(--lau-papel-rgb);
+  --ion-text-color: var(--lau-tinta);
+  --ion-text-color-rgb: var(--lau-tinta-rgb);
+  --ion-text-color-secondary: var(--lau-tinta-2);
+  --ion-border-color: var(--lau-linea);
+  --ion-item-border-color: var(--lau-linea);
+  --ion-card-background: var(--lau-superficie);
+  --ion-item-background: var(--lau-superficie);
+  --ion-toolbar-background: var(--lau-papel);
+  --ion-toolbar-color: var(--lau-tinta);
+  --ion-tab-bar-background: var(--lau-superficie);
+  --ion-overlay-background-color: var(--lau-superficie);
+  --ion-modal-background-color: var(--lau-superficie);
+  --ion-background-hover: var(--lau-superficie-2);
+
+  --ion-color-primary: var(--lau-accion);
+  --ion-color-primary-rgb: var(--lau-accion-rgb);
+  --ion-color-primary-contrast: var(--lau-sobre-accion);
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: var(--lau-accion-fuerte);
+  --ion-color-primary-tint: var(--lau-accion);
+  --ion-color-secondary: var(--lau-tinta-2);
+  --ion-color-tertiary: var(--lau-musica);
+  --ion-color-success: var(--lau-util);
+  --ion-color-success-rgb: 19, 118, 83;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-warning: var(--lau-encuesta);
+  --ion-color-warning-contrast: var(--lau-sobre-encuesta);
+  --ion-color-danger: var(--lau-peligro);
+  --ion-color-danger-rgb: 179, 38, 30;
+  --ion-color-danger-contrast: var(--lau-sobre-peligro);
+  --ion-color-medium: var(--lau-tinta-3);
+  --ion-color-dark: var(--lau-tinta);
+  --ion-color-light: var(--lau-superficie-2);
+  --ion-color-light-contrast: var(--lau-tinta);
+
+  /* Nombres anteriores, para las superficies que todavía los usan */
+  --app-primary: var(--lau-accion);
+  --app-background: var(--lau-papel);
+  --app-card: var(--lau-superficie);
+  --app-text: var(--lau-tinta);
+  --app-text-secondary: var(--lau-tinta-2);
+  --app-input-bg: var(--lau-superficie-2);
+  --app-border: var(--lau-linea);
+  --app-shadow: var(--lau-sombra-1);
+  --app-radius-lg: var(--lau-r-2);
+  --app-radius-md: 12px;
+}
+.ion-palette-dark {
+  --ion-color-primary-contrast-rgb: 31, 11, 56;
+  --ion-color-success-rgb: 102, 209, 162;
+  --ion-color-success-contrast: #0b2219;
+  --ion-color-danger-rgb: 255, 157, 147;
+  --ion-color-step-50: #1a202c;
+  --ion-color-step-100: #252c3a;
+  --ion-color-step-150: #2d3546;
+  --ion-color-step-200: #394256;
+  --ion-color-step-300: #56607a;
+  --ion-color-step-500: #8790a3;
+  --ion-color-step-600: #99a1b2;
+  --ion-color-step-850: #dcdad3;
+}

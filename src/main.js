@@ -1,13 +1,14 @@
 import { createApp } from "vue";
 import App from "./App.vue";
 import router from "./router";
-import { IonicVue } from "@ionic/vue";
+import { IonicVue, createAnimation } from "@ionic/vue";
 import { addIcons } from "ionicons";
 import { chevronDownCircleOutline } from "ionicons/icons";
+import { CapacitorUpdater } from '@capgo/capacitor-updater';
 
 addIcons({ 'chevron-down-circle-outline': chevronDownCircleOutline });
 
-/* CSS Imports */
+/* CSS de Ionic */
 import "@ionic/vue/css/core.css";
 import "@ionic/vue/css/normalize.css";
 import "@ionic/vue/css/structure.css";
@@ -19,69 +20,20 @@ import "@ionic/vue/css/text-transformation.css";
 import "@ionic/vue/css/flex-utils.css";
 import "@ionic/vue/css/display.css";
 
-/* Theme variables */
+/* Tailwind primero: los tokens y las piezas de LaU tienen la última palabra */
 import "./theme/variables.css";
 import "./theme/input-override.css";
+import "./theme/tokens.css";
+import "./theme/base.css";
 
-// --- PUSHER SETUP ---
-import Echo from "laravel-echo";
-import Pusher from "pusher-js";
-import axios from "axios";
-import { BASE_URL } from "./services/api"; // <--- IMPORTANTE: Importar la URL
-import { CapacitorUpdater } from '@capgo/capacitor-updater';
+import "./services/tiempoReal"; // define window.Echo sin conectar todavía
+import { iniciarTema } from "./utils/useTema";
+import { asoma, transicionPagina } from "./utils/movimiento";
+import { marca } from "./utils/escenas";
 
-window.Pusher = Pusher;
-// Pusher.logToConsole = true; // Descomenta si quieres ver logs
+iniciarTema();
 
-const getAuthToken = () =>
-  localStorage.getItem("auth_token") || sessionStorage.getItem("auth_token");
-
-window.Echo = new Echo({
-  broadcaster: "pusher",
-  key: "dbc4b830fe504dac7663",
-  cluster: "us2",
-  forceTLS: true,
-
-  // Usamos BASE_URL + la ruta correcta de auth
-  authEndpoint: `${BASE_URL}/api/chat/auth`,
-
-  auth: {
-    headers: {
-      Authorization: `Bearer ${getAuthToken()}`,
-      Accept: "application/json",
-    },
-  },
-  authorizer: (channel, options) => {
-    return {
-      authorize: (socketId, callback) => {
-        const authPath = channel.name.startsWith('private-study.') ? '/api/realtime/auth' : '/api/chat/auth';
-        axios
-          .post(
-            `${BASE_URL}${authPath}`,
-            {
-              socket_id: socketId,
-              channel_name: channel.name,
-            },
-            {
-              headers: {
-                Authorization: `Bearer ${getAuthToken()}`,
-                Accept: "application/json",
-              },
-            }
-          )
-          .then((response) => {
-            callback(false, response.data);
-          })
-          .catch((error) => {
-            console.error("Pusher Auth Error:", error);
-            callback(true, error);
-          });
-      },
-    };
-  },
-});
-
-const app = createApp(App).use(IonicVue).use(router);
+const app = createApp(App).use(IonicVue, { navAnimation: transicionPagina(createAnimation) }).use(router).directive("asoma", asoma).directive("marca", marca);
 CapacitorUpdater.notifyAppReady();
 
 router.isReady().then(() => {
