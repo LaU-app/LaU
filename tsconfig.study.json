@@ -5,5 +5,5 @@
     "noEmit": true, "lib": ["ES2022", "DOM"], "types": ["vite/client"],
     "baseUrl": ".", "paths": { "@/*": ["src/*"] }
   },
-  "include": ["src/types/study.ts", "src/services/studyService.ts", "src/utils/study*.ts", "src/utils/useStudy*.ts", "src/components/study/**/*.vue", "src/components/tasks/**/*.vue", "src/components/TaskCard.vue", "src/components/CreateTaskModal.vue", "src/views/StudyView.vue", "src/views/TasksView.vue", "src/views/TaskDetailView.vue"]
+  "include": ["src/types/study.ts", "src/services/studyService.ts", "src/utils/study*.ts", "src/utils/useStudy*.ts", "src/components/study/**/*.vue", "src/components/tasks/**/*.vue", "src/components/TaskCard.vue", "src/components/CreateTaskModal.vue", "src/views/StudyView.vue", "src/views/MesaView.vue", "src/types/mesa.ts", "src/utils/mesa/*.ts", "src/services/mesa*.ts", "src/views/TasksView.vue", "src/views/TaskDetailView.vue"]
 }

@@ -3,7 +3,24 @@ export interface StudyPreferences {
     short_break_minutes: number;
     long_break_minutes: number;
     cycles_before_long_break: number;
+    /** Minutos de enfoque que la persona quiere sumar por día */
+    daily_goal_minutes: number;
     ranking_public: boolean;
+}
+/** Lo que se logró en el bloque que acaba de terminar */
+export interface BlockSummary {
+    uuid: string;
+    seconds: number;
+    full: boolean;
+    activity: string;
+    completed: number;
+    task: { id: number; title: string; status?: string } | null;
+}
+export interface StudyCalendar {
+    from: string;
+    to: string;
+    days: Record<string, number>;
+    top: { task_id: number | null; title: string | null; seconds: number; sessions: number }[];
 }
 export interface FocusInterval {
     start: number;
@@ -19,6 +36,9 @@ export interface StudySession {
     ended_at: string | null;
     target_seconds: number;
     duration_seconds: number;
+    /** Con fin fijo: es el bloque de una mesa y termina a la misma hora para todos */
+    ends_at?: string | null;
+    mesa_id?: number | null;
     task?: {
         id: number;
         title: string;
@@ -46,6 +66,7 @@ export interface StudyRanking {
         id: number;
         username: string;
         avatar: string | null;
+        retrato?: object | null;
         seconds: number;
         position: number;
     }[];
@@ -83,4 +104,6 @@ export interface TimerState {
     completed: number;
     startUuid: string | null;
     pending: FinishPayload | null;
+    /** Cuándo terminó el último bloque: pasado un buen rato, los ciclos empiezan de nuevo */
+    lastFocusEnd?: number | null;
 }

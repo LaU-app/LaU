@@ -1,12 +1,4 @@
 export const STUDY_TIMEZONE = 'America/El_Salvador'
-export function readStudyUser(): {name?:string;username?:string;imagen_url?:string;universidad?:{nombre?:string};carrera?:{nombre?:string}} {
-  try { return JSON.parse(localStorage.getItem('user') || sessionStorage.getItem('user') || '{}') || {} } catch { return {} }
-}
-export function studyTimeParts(value?: string | null) {
-  if(!value) return {time:'Elegir',period:'Hora de entrega'}
-  const parts=new Intl.DateTimeFormat('es-SV',{timeZone:STUDY_TIMEZONE,hour:'numeric',minute:'2-digit',hourCycle:'h12'}).formatToParts(new Date(value))
-  return {time:parts.filter(p=>p.type==='hour'||p.type==='minute'||p.type==='literal').map(p=>p.value).join('').trim(),period:parts.find(p=>p.type==='dayPeriod')?.value || ''}
-}
 export function studyDate(value?: string | null, withTime = true): string {
   if (!value) return 'Sin fecha'
   const date = new Date(value)

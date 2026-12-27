@@ -29,16 +29,20 @@ vi.mock('@capacitor/haptics', () => ({ Haptics: { notification: vi.fn(async () =
 describe('persistent study runtime', () => {
   let runtime: typeof import('@/utils/useStudy')
   let api: any
+  // La sesión que el servidor tiene en marcha para cada cuenta, como en la API real
+  const abiertas = new Map<number, any>()
+  const cuenta = () => JSON.parse(localStorage.getItem('user')!).id
   beforeEach(async () => {
+    abiertas.clear()
     vi.resetModules(); vi.useFakeTimers(); vi.setSystemTime(new Date('2026-09-08T14:00:00Z'))
     saved.clear(); vi.clearAllMocks(); localStorage.clear(); sessionStorage.clear()
     localStorage.setItem('auth_token', 'test-only'); localStorage.setItem('user', JSON.stringify({ id: 1 }))
     api = {
       preferences: vi.fn(async () => ({ focus_minutes: 1, short_break_minutes: 1, long_break_minutes: 2, cycles_before_long_break: 3, ranking_public: false })),
-      active: vi.fn(async () => null),
+      active: vi.fn(async () => abiertas.has(cuenta()) ? copy(abiertas.get(cuenta())) : null),
       activeSnapshot: vi.fn(async () => ({session:null,serverNow:new Date().toISOString()})),
-      start: vi.fn(async (uuid: string, taskId: number | null, activity: string) => ({ id: 1, uuid_cliente: uuid, task_id: taskId, activity, status: 'running', started_at: new Date().toISOString(), ended_at: null, target_seconds: 60, duration_seconds: 0 })),
-      finish: vi.fn(async (payload: any) => ({ status: payload.status === 'cancelled' ? 'cancelled' : payload.intervals.reduce((n: number, i: any) => n + i.end - i.start, 0) === 60 ? 'completed' : 'finished' })),
+      start: vi.fn(async (uuid: string, taskId: number | null, activity: string) => { const sesion = { id: 1, uuid_cliente: uuid, task_id: taskId, activity, status: 'running', started_at: new Date().toISOString(), ended_at: null, target_seconds: 60, duration_seconds: 0 }; abiertas.set(cuenta(), sesion); return copy(sesion) }),
+      finish: vi.fn(async (payload: any) => { abiertas.delete(cuenta()); return { status: payload.status === 'cancelled' ? 'cancelled' : payload.intervals.reduce((n: number, i: any) => n + i.end - i.start, 0) === 60 ? 'completed' : 'finished' } }),
       savePreferences: vi.fn(async (data: any) => ({ ...(await api.preferences()), ...data })),
     }
     vi.doMock('@/services/studyService', () => ({ studyService: api }))
@@ -192,11 +196,95 @@ describe('persistent study runtime', () => {
     expect(payload.intervals.reduce((n:number,i:any)=>n+i.end-i.start,0)).toBe(10)
     expect(runtime.study.timer.completed).toBe(0)
   })
+  it('cerrar una sesión de otro dispositivo sin haber estudiado aquí no la deja en curso', async () => {
+    api.active.mockResolvedValueOnce({ id: 2, uuid_cliente: 'remote', status: 'running' })
+    await runtime.study.refreshRemote(['timer'])
+    await runtime.study.finish()
+    // La API rechaza «finished» sin intervalos
+    expect(api.finish).toHaveBeenCalledWith({ session_uuid: 'remote', status: 'cancelled', intervals: [] })
+    expect(runtime.study.timer.pending).toBeNull()
+    expect(runtime.study.timer.status).toBe('idle')
+  })
   it('returns safely to ready when the recovered session already ended', async () => {
     api.active.mockResolvedValueOnce({id:2,uuid_cliente:'remote',status:'running'})
     await runtime.study.refreshRemote(['timer']); await runtime.study.recover()
     expect(runtime.study.timer.status).toBe('idle')
     expect(runtime.study.timer.session).toBeNull()
     expect(api.start).not.toHaveBeenCalled()
+  })
+  it('cuenta lo que dejó el bloque y lo cierra al empezar el siguiente', async () => {
+    api.finish.mockResolvedValueOnce({ status: 'completed', task: { id: 42, title: 'Parcial', status: 'pending' } })
+    await runtime.study.selectTask(42, 'Parcial'); await runtime.study.start()
+    await vi.advanceTimersByTimeAsync(60500)
+    expect(runtime.study.summary.value).toMatchObject({ seconds: 60, full: true, activity: 'Parcial', completed: 1, task: { id: 42 } })
+    await runtime.study.finish(); await runtime.study.start()
+    expect(runtime.study.summary.value).toBeNull()
+    await vi.advanceTimersByTimeAsync(5000); await runtime.study.finish(true)
+    expect(runtime.study.summary.value).toBeNull() // cancelar no es un logro
+  })
+  it('conserva los ciclos al cambiar de tarea y los reinicia tras un buen rato', async () => {
+    await runtime.study.start(); await vi.advanceTimersByTimeAsync(60500); await runtime.study.finish()
+    await runtime.study.selectTask(7, 'Otra')
+    await runtime.study.start()
+    expect(runtime.study.timer.completed).toBe(1)
+    await runtime.study.finish(true)
+    vi.setSystemTime(Date.now() + 4 * 3600000)
+    await runtime.study.start()
+    expect(runtime.study.timer.completed).toBe(0)
+  })
+  it('el dial se ve al instante y vuelve atrás si no se pudo guardar', async () => {
+    const guardado = runtime.study.setFocusMinutes(40)
+    expect(runtime.study.remaining.value).toBe(2400)
+    await guardado
+    expect(runtime.study.preferences.focus_minutes).toBe(40)
+    api.savePreferences.mockRejectedValueOnce(new Error('sin conexión'))
+    await runtime.study.setFocusMinutes(90)
+    expect(runtime.study.preferences.focus_minutes).toBe(40)
+    expect(runtime.study.remaining.value).toBe(2400)
+    expect(runtime.study.error.value).not.toBe('')
+  })
+})
+
+describe('varias pestañas de la misma cuenta', () => {
+  // Un canal como el del navegador: entrega a las demás, nunca a quien envía
+  const canales = new Set<any>()
+  class Canal { onmessage: ((e: any) => void) | null = null; constructor() { canales.add(this) } postMessage(data: unknown) { const d = copy(data); for (const c of canales) if (c !== this) queueMicrotask(() => c.onmessage?.({ data: d })) } close() { canales.delete(this) } }
+  let api: any, abierta: any
+  const abrir = async () => { vi.resetModules(); const r = await import('@/utils/useStudy'); await r.startStudyRuntime(); return r }
+  beforeEach(() => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date('2026-09-08T14:00:00Z')); vi.stubGlobal('BroadcastChannel', Canal)
+    saved.clear(); localStorage.clear(); canales.clear(); abierta = null
+    localStorage.setItem('auth_token', 'test-only'); localStorage.setItem('user', JSON.stringify({ id: 1 }))
+    api = {
+      preferences: vi.fn(async () => ({ focus_minutes: 1, short_break_minutes: 1, long_break_minutes: 2, cycles_before_long_break: 3, ranking_public: false })),
+      active: vi.fn(async () => abierta && copy(abierta)),
+      start: vi.fn(async (uuid: string) => copy(abierta = { id: 1, uuid_cliente: uuid, task_id: null, activity: null, status: 'running', started_at: new Date().toISOString(), target_seconds: 60 })),
+      finish: vi.fn(async (_payload: any) => { abierta = null; return { status: 'finished' } }),
+    }
+    vi.doMock('@/services/studyService', () => ({ studyService: api }))
+  })
+  afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
+  it('una pausa en una detiene las dos y el tiempo en pausa nunca se suma', async () => {
+    const a = await abrir(), b = await abrir()
+    await a.study.start(); await vi.advanceTimersByTimeAsync(10000)
+    expect(b.study.timer.status).toBe('running')
+    await a.study.pause(); await vi.advanceTimersByTimeAsync(600000)
+    expect(b.study.timer.status).toBe('paused')
+    expect(b.study.remaining.value).toBe(50)
+    expect(api.finish).not.toHaveBeenCalled()
+    await b.study.resume(); await vi.advanceTimersByTimeAsync(5000)
+    expect(a.study.timer.status).toBe('running')
+    await a.study.finish(); await vi.advanceTimersByTimeAsync(1000)
+    expect(b.study.timer.status).toBe('idle')
+    expect(api.finish.mock.calls.at(-1)[0].intervals.reduce((n: number, i: any) => n + i.end - i.start, 0)).toBe(15)
+    await a.stopStudyRuntime(); await b.stopStudyRuntime()
+  })
+  it('no aplica lo que llega de otra cuenta', async () => {
+    const a = await abrir()
+    await a.study.start(); await vi.advanceTimersByTimeAsync(1000)
+    new Canal().postMessage({ owner: 2, timer: { ...copy(a.study.timer), status: 'idle' }, preferences: {}, summary: null })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(a.study.timer.status).toBe('running')
+    await a.stopStudyRuntime()
   })
 })

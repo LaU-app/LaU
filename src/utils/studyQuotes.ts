@@ -39,6 +39,13 @@ export const STUDY_QUOTES: StudyQuote[] = [
   { quote: 'No hay un camino fácil de la tierra a las estrellas.', author: 'Séneca', category: 'perseverance' },
 ]
 
+/** La frase de una semilla: siempre la misma para el mismo bloque, así toda la mesa lee la misma. */
+export function quoteFor(seed: string): StudyQuote {
+  let h = 2166136261
+  for (const ch of seed) h = Math.imul(h ^ ch.charCodeAt(0), 16777619)
+  return STUDY_QUOTES[(h >>> 0) % STUDY_QUOTES.length]
+}
+
 /** Elige una frase al azar evitando repetir la anterior mostrada. */
 export function pickStudyQuote(previous?: string | null): StudyQuote {
   if (STUDY_QUOTES.length <= 1) return STUDY_QUOTES[0]

@@ -1,27 +1,43 @@
 <template>
-  <section class="study-card weekly-progress">
-    <div class="section-title"><div><h2>Tu semana</h2><span class="study-muted">Lun — Dom</span></div><div class="weekly-total"><span class="eyebrow">TOTAL</span><b>{{ formatStudyTime(days.reduce((sum,day)=>sum+day.seconds,0)) }}</b></div></div>
-    <div class="weekly-bars" role="group" aria-label="Tiempo de estudio por día">
-      <button v-for="(day, index) in days" :key="day.date" :class="{ selected: selected === day.date }" :aria-pressed="selected === day.date" :aria-label="labels[index] + ': ' + formatStudyTime(day.seconds)" @click="selected = day.date">
-        <span class="weekly-bar-space"><span class="weekly-bar" :style="{ height: Math.max(5, day.seconds / maximum * 100) + '%', animationDelay: index * 35 + 'ms' }"/></span>
-        <span>{{ labels[index] }}</span><i v-if="day.date === today" aria-label="Hoy"/>
+  <section class="semana">
+    <div class="semana__cabeza"><h2>Esta semana</h2><p role="status">{{ nombre }}: <b>{{ formatStudyTime(elegidoDia?.seconds || 0) }}</b></p></div>
+    <div class="semana__barras" role="group" aria-label="Tiempo de estudio por día">
+      <button v-for="(day, i) in days" :key="day.date" type="button" :class="{ 'es-hoy': day.date === hoy, 'es-futuro': day.date > hoy }" :aria-pressed="elegido === day.date" @click="elegido = day.date">
+        <span class="semana__caja"><i v-if="day.seconds" :class="{ 'es-meta': day.seconds >= meta * 60 }" :style="{ height: `${Math.max(9, (day.seconds / maximo) * 100)}%`, animationDelay: `${i * 55}ms` }" /><i v-else class="es-cero" /></span>
+        <span><span aria-hidden="true">{{ LARGOS[i].slice(0, 2) }}</span><span class="solo-lector">{{ LARGOS[i] }}: {{ formatStudyTime(day.seconds) }}</span></span>
       </button>
+      <span class="semana__meta" :style="{ bottom: `calc(30px + (100% - 30px) * ${(meta * 60) / maximo})` }" aria-hidden="true"><small>meta</small></span>
     </div>
-    <div class="weekly-selection" aria-live="polite"><span>Seleccionado: {{ selectedLabel }} ({{ formatStudyTime(selectedDay?.seconds || 0) }})</span><b v-if="difference!==null">{{ difference>=0 ? '+' : '' }}{{ difference }}% vs día anterior</b></div>
-    <p v-if="!days.some(day => day.seconds)" class="study-muted">Tu primer enfoque dará vida a esta semana.</p>
   </section>
 </template>
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
 import { formatStudyTime } from '@/utils/studyTimer'
-import { STUDY_TIMEZONE } from '@/utils/studyPresentation'
-const props = defineProps<{ days: { date: string; seconds: number }[] }>()
-const labels = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: STUDY_TIMEZONE }).format(new Date())
-const selected = ref(today)
-watch(() => props.days, days => { if (!days.some(day => day.date === selected.value)) selected.value = days[0]?.date || today }, { immediate: true })
-const maximum = computed(() => Math.max(60, ...props.days.map(day => day.seconds)))
-const selectedDay = computed(() => props.days.find(day => day.date === selected.value))
-const difference=computed(()=>{const index=props.days.findIndex(day=>day.date===selected.value);const previous=props.days[index-1]?.seconds;return previous ? Math.round(((selectedDay.value?.seconds || 0)-previous)/previous*100) : null})
-const selectedLabel = computed(() => selected.value === today ? 'Hoy' : new Intl.DateTimeFormat('es-SV', { timeZone: STUDY_TIMEZONE, weekday: 'long', day: 'numeric', month: 'short' }).format(new Date(selected.value + 'T12:00:00-06:00')))
+import { diaDe, nombreDia } from '@/utils/estudio/tareas'
+const props = defineProps<{ days: { date: string; seconds: number }[]; meta: number }>()
+const LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo']
+const hoy = diaDe(), elegido = ref(hoy)
+const maximo = computed(() => Math.max(props.meta * 60 * 1.12, ...props.days.map((d) => d.seconds)))
+const elegidoDia = computed(() => props.days.find((d) => d.date === elegido.value))
+const nombre = computed(() => (elegido.value === hoy ? 'Hoy' : nombreDia(elegido.value)))
 </script>
+<style scoped>
+.semana { display: grid; grid-template-rows: auto minmax(208px, 1fr); }
+.semana__cabeza { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.semana__cabeza p { color: var(--lau-tinta-2); }
+.semana__cabeza b { color: var(--lau-tinta); }
+.semana__barras { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-height: 208px; margin-top: 14px; }
+.semana__barras button { display: grid; grid-template-rows: minmax(0, 1fr) 30px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--lau-tinta-2); font-weight: 600; }
+.semana__caja { display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
+.semana__caja i { width: min(100%, 44px); border-radius: 12px; background: color-mix(in srgb, #0054e9 46%, var(--lau-superficie)); transform-origin: 50% 100%; animation: crece 620ms var(--lau-asiento) backwards; transition: background-color 200ms ease; }
+.semana__caja i.es-meta { background: #0054e9; }
+.ion-palette-dark .semana__caja i.es-meta { background: #4d8dff; }
+.semana__caja i.es-cero { height: 8px; background: var(--es-hueco); }
+.es-futuro .es-cero { opacity: 0.5; }
+.semana__barras button > span:last-child { display: grid; place-items: center; }
+.semana__barras [aria-pressed='true'] > span:last-child { width: 36px; height: 28px; margin: 2px auto 0; border-radius: 28px; background: var(--lau-tinta); color: var(--lau-superficie); }
+.semana__meta { position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed color-mix(in srgb, var(--lau-linea-fuerte) 70%, transparent); pointer-events: none; }
+.semana__meta small { position: absolute; right: 0; bottom: 2px; font-size: 0.875rem; color: var(--lau-tinta-2); }
+@keyframes crece { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .semana__caja i { animation: none; } }
+</style>
