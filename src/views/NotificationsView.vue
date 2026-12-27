@@ -1,471 +1,118 @@
 <template>
   <ion-page>
-    <ion-header>
-      <ion-toolbar class="pt-safe-top">
-        <ion-buttons slot="start">
-          <ion-button @click="goBack">
-            <ion-icon slot="icon-only" :icon="closeOutline"></ion-icon>
-          </ion-button>
-        </ion-buttons>
-        <ion-title>Notificaciones</ion-title>
-        <ion-buttons slot="end">
-          <!-- Botón para marcar todas como leídas -->
-          <ion-button @click="markAllAsRead" :disabled="unreadCount === 0">
-            <ion-icon :icon="checkmarkDone" slot="icon-only" />
-          </ion-button>
-          <!-- Botón de opciones -->
-          <ion-button @click="showActionSheet">
-            <ion-icon :icon="ellipsisVertical" slot="icon-only" />
-          </ion-button>
-        </ion-buttons>
-      </ion-toolbar>
-
-      <!-- Segmento para filtrar por tipo -->
-      <ion-toolbar>
-        <ion-segment v-model="selectedType" @ionChange="filterByType">
-          <ion-segment-button value="all">
-            <ion-label>Todas</ion-label>
-            <ion-badge v-if="unreadCount > 0" color="primary">{{ unreadCount }}</ion-badge>
-          </ion-segment-button>
-          <ion-segment-button value="like">
-            <ion-icon :icon="heart" />
-            <ion-label>Likes</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="comment">
-            <ion-icon :icon="chatbubble" />
-            <ion-label>Comentarios</ion-label>
-          </ion-segment-button>
-          <ion-segment-button value="follow">
-            <ion-icon :icon="personAdd" />
-            <ion-label>Seguidores</ion-label>
-          </ion-segment-button>
-        </ion-segment>
-      </ion-toolbar>
-    </ion-header>
-
-    <ion-content :fullscreen="true">
-      <!-- Refresher para actualizar -->
-      <ion-refresher slot="fixed" @ionRefresh="handleRefresh($event)">
-        <ion-refresher-content></ion-refresher-content>
-      </ion-refresher>
-
-      <!-- Loading inicial -->
-      <div v-if="isLoading && notifications.length === 0" class="loading-container">
-        <ion-spinner name="crescent" color="primary"></ion-spinner>
-        <p>Cargando notificaciones...</p>
-      </div>
-
-      <!-- Lista de notificaciones -->
-      <ion-list v-else-if="notifications.length > 0" class="notifications-list">
-        <NotificationItem v-for="notification in notifications" :key="notification.id" :notification="notification"
-          v-memo="[notification.id, notification.read_at]" @read="handleMarkAsRead" @click="handleNotificationClick" />
-
-        <!-- Infinite scroll para cargar más -->
-        <ion-infinite-scroll v-if="hasMorePages" @ionInfinite="loadMoreNotifications($event)" threshold="100px">
-          <ion-infinite-scroll-content loading-spinner="crescent" loading-text="Cargando más notificaciones...">
-          </ion-infinite-scroll-content>
-        </ion-infinite-scroll>
-      </ion-list>
-
-      <!-- Estado vacío -->
-      <div v-else class="empty-state">
-        <ion-icon :icon="notificationsOutline" size="large" color="medium" />
-        <h2>No tienes notificaciones</h2>
-        <p>Cuando recibas likes, comentarios o nuevos seguidores, aparecerán aquí.</p>
+    <CabeceraPagina titulo="Avisos" :volver="esMovil" sin-linea>
+      <template #acciones><button v-if="contadores.avisos" type="button" class="lau-boton lau-boton--texto" @click="leerTodo">Marcar todo leído</button><button type="button" class="lau-icono" aria-label="Más acciones de avisos" @click="masAcciones"><ion-icon :icon="ellipsisHorizontal" aria-hidden="true" /></button></template>
+      <div v-marca:pastilla class="filtros" role="group" aria-label="Filtrar avisos"><button v-for="t in tipos" :key="t.id" type="button" class="lau-chip" :aria-pressed="tipo === t.id" @click="filtrar(t.id)">{{ t.texto }}</button></div>
+    </CabeceraPagina>
+    <ion-content>
+      <ion-refresher slot="fixed" @ion-refresh="async (e) => { await cargar(); e.target.complete() }"><ion-refresher-content refreshing-spinner="crescent" /></ion-refresher>
+      <div class="avisos">
+        <div v-if="cargando && !avisos.length" class="avisos__pliego" aria-busy="true"><p class="solo-lector" role="status">Cargando avisos</p><EsqueletoHilo v-for="i in 3" :key="i" /></div>
+        <EstadoVacio v-else-if="error && !avisos.length" titulo="No cargaron tus avisos" :texto="error" accion="Reintentar" @accion="cargar()" />
+        <EstadoVacio v-else-if="!avisos.length" titulo="Nada nuevo por aquí" texto="Cuando respondan tu pregunta o les sirva algo tuyo, te avisamos." pieza="taza" />
+        <ul v-else class="avisos__pliego"><NotificationItem v-for="n in avisos" :key="n.id" v-asoma="{ desde: 'translateX(56px) rotate(1.5deg)' }" :notification="n" @abrir="abrir" @borrar="borrar" /></ul>
+        <button v-if="hayMas && avisos.length" type="button" class="lau-boton lau-boton--texto avisos__mas" :disabled="cargando" @click="cargar(pagina + 1)">{{ cargando ? 'Cargando…' : 'Ver anteriores' }}</button>
       </div>
     </ion-content>
   </ion-page>
 </template>
 
 <script setup>
-import {
-  IonPage,
-  IonHeader,
-  IonToolbar,
-  IonTitle,
-  IonContent,
-  IonButtons,
-  IonButton,
-  IonIcon,
-  IonSegment,
-  IonSegmentButton,
-  IonLabel,
-  IonList,
-  IonRefresher,
-  IonRefresherContent,
-  IonInfiniteScroll,
-  IonInfiniteScrollContent,
-  IonSpinner,
-  IonBadge,
-  actionSheetController,
-  toastController,
-  alertController
-} from '@ionic/vue';
-import {
-  notificationsOutline,
-  ellipsisVertical,
-  checkmarkDone,
-  heart,
-  chatbubble,
-  personAdd,
-  trashOutline,
-  checkmarkCircleOutline,
-  closeOutline
-} from 'ionicons/icons';
-import { ref, onMounted, computed } from 'vue';
-import { useRouter } from 'vue-router';
-import { notificationsService } from '@/services/notificationsService';
-import { pushNotificationsService } from '@/services/pushNotificationsService';
-import NotificationItem from '@/components/NotificationItem.vue';
+import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { IonContent, IonIcon, IonPage, IonRefresher, IonRefresherContent, actionSheetController, alertController, onIonViewWillEnter } from '@ionic/vue'
+import { ellipsisHorizontal } from 'ionicons/icons'
+import NotificationItem from '@/components/NotificationItem.vue'
+import CabeceraPagina from '@/components/lau/CabeceraPagina.vue'
+import EsqueletoHilo from '@/components/lau/EsqueletoHilo.vue'
+import EstadoVacio from '@/components/lau/EstadoVacio.vue'
+import { notificationsService } from '@/services/notificationsService'
+import { comoError } from '@/services/foroService'
+import { avisar } from '@/utils/useAvisos'
+import { ponerAvisos, useContadores } from '@/utils/useContadores'
+import { useTamano } from '@/utils/useTamano'
+import { destinoDeAviso } from '@/utils/avisos'
 
-const router = useRouter();
+const tipos = [{ id: 'all', texto: 'Todo' }, { id: 'respuestas', texto: 'Respuestas' }, { id: 'utilidad', texto: 'Me sirve' }, { id: 'mention', texto: 'Menciones' }, { id: 'follow', texto: 'Seguidores' }, { id: 'like', texto: 'Me gusta' }]
+const router = useRouter()
+const contadores = useContadores()
+const { esMovil } = useTamano()
+const avisos = ref([])
+const tipo = ref('all')
+const pagina = ref(1)
+const hayMas = ref(false)
+const cargando = ref(false)
+const error = ref('')
+let turno = 0
 
-// Estado
-const notifications = ref([]);
-const selectedType = ref('all');
-const isLoading = ref(false);
-const unreadCount = ref(0);
-const currentPage = ref(1);
-const hasMorePages = ref(true);
-
-// Cargar notificaciones
-const loadNotifications = async (page = 1, append = false) => {
+async function cargar(p = 1) {
+  const mio = ++turno
+  cargando.value = true
+  error.value = ''
   try {
-    isLoading.value = true;
-
-    let response;
-    if (selectedType.value === 'all') {
-      response = await notificationsService.getNotifications(page);
-    } else {
-      response = await notificationsService.getNotificationsByType(selectedType.value, page);
-    }
-
-    if (response.success) {
-      const newNotifications = response.data.data || [];
-
-      if (append) {
-        notifications.value = [...notifications.value, ...newNotifications];
-      } else {
-        notifications.value = newNotifications;
-      }
-
-      // Actualizar paginación
-      currentPage.value = response.data.current_page || page;
-      hasMorePages.value = response.data.next_page_url !== null;
-    }
-  } catch (error) {
-    console.error('Error al cargar notificaciones:', error);
-    showToast('Error al cargar notificaciones', 'danger');
+    const { data } = tipo.value === 'all' ? await notificationsService.getNotifications(p) : await notificationsService.getNotificationsByType(tipo.value, p)
+    if (mio !== turno) return
+    const vistos = new Set(p === 1 ? [] : avisos.value.map((n) => n.id))
+    avisos.value = [...(p === 1 ? [] : avisos.value), ...(data.data ?? []).filter((n) => !vistos.has(n.id))]
+    pagina.value = p
+    hayMas.value = Boolean(data.next_page_url)
+  } catch (e) {
+    if (mio === turno) error.value = comoError(e, 'Probá de nuevo en un momento.').message
   } finally {
-    isLoading.value = false;
+    if (mio === turno) cargando.value = false
   }
-};
-
-// Cargar contador de no leídas
-const loadUnreadCount = async () => {
+}
+function filtrar(id) {
+  tipo.value = id
+  avisos.value = []
+  cargar()
+}
+function abrir(n) {
+  if (!n.read_at) {
+    n.read_at = new Date().toISOString()
+    ponerAvisos(contadores.avisos - 1)
+    notificationsService.markAsRead(n.id).catch(() => (n.read_at = null))
+  }
+  const destino = destinoDeAviso(n)
+  if (destino) router.push(destino)
+}
+async function leerTodo() {
   try {
-    const response = await notificationsService.getUnreadCount();
-    if (response.success) {
-      unreadCount.value = response.count;
-    }
-  } catch (error) {
-    console.error('Error al cargar contador:', error);
+    await notificationsService.markAllAsRead()
+    avisos.value.forEach((n) => (n.read_at ??= new Date().toISOString()))
+    ponerAvisos(0)
+  } catch (e) {
+    avisar(comoError(e, 'No pudimos marcarlos.').message, { error: true })
   }
-};
-
-// Filtrar por tipo
-const filterByType = () => {
-  currentPage.value = 1;
-  hasMorePages.value = true;
-  loadNotifications(1, false);
-};
-
-// Marcar como leída
-const handleMarkAsRead = async (notificationId) => {
+}
+async function borrar(n) {
+  const antes = avisos.value
+  avisos.value = antes.filter((x) => x.id !== n.id)
   try {
-    await notificationsService.markAsRead(notificationId);
-
-    // Actualizar en el array local
-    const notification = notifications.value.find(n => n.id === notificationId);
-    if (notification) {
-      notification.read_at = new Date().toISOString();
-      unreadCount.value = Math.max(0, unreadCount.value - 1);
-    }
-
-    showToast('Notificación marcada como leída', 'success');
-  } catch (error) {
-    console.error('Error al marcar como leída:', error);
-    showToast('Error al marcar como leída', 'danger');
+    await notificationsService.deleteNotification(n.id)
+    if (!n.read_at) ponerAvisos(contadores.avisos - 1)
+  } catch (e) {
+    avisos.value = antes
+    avisar(comoError(e, 'No pudimos borrar el aviso.').message, { error: true })
   }
-};
-
-// Marcar todas como leídas
-const markAllAsRead = async () => {
-  try {
-    const response = await notificationsService.markAllAsRead();
-
-    if (response.success || response.message) {
-      // Actualizar todas en el array local
-      notifications.value.forEach(notification => {
-        notification.read_at = new Date().toISOString();
-      });
-
-      unreadCount.value = 0;
-      showToast('Todas las notificaciones marcadas como leídas', 'success');
-    } else {
-      throw new Error('Respuesta inesperada del servidor');
-    }
-  } catch (error) {
-    console.error('Error al marcar todas como leídas:', error);
-
-    // Mostrar mensaje de error más específico
-    let errorMessage = 'Error al marcar notificaciones';
-
-    if (error.response?.status === 404) {
-      errorMessage = 'Funcionalidad no disponible en el servidor';
-    } else if (error.response?.status === 401) {
-      errorMessage = 'Sesión expirada. Inicia sesión nuevamente';
-    } else if (error.response?.data?.message) {
-      errorMessage = error.response.data.message;
-    }
-
-    showToast(errorMessage, 'danger');
-  }
-};
-
-// Limpiar notificaciones leídas
-const clearReadNotifications = async () => {
-  const alert = await alertController.create({
-    header: '¿Eliminar notificaciones leídas?',
-    message: 'Esta acción no se puede deshacer.',
-    buttons: [
-      {
-        text: 'Cancelar',
-        role: 'cancel'
-      },
-      {
-        text: 'Eliminar',
-        role: 'destructive',
-        handler: async () => {
-          try {
-            const response = await notificationsService.clearReadNotifications();
-
-            if (response.success) {
-              // Filtrar notificaciones leídas del array local
-              notifications.value = notifications.value.filter(n => !n.read_at);
-              showToast(`${response.deleted_count} notificaciones eliminadas`, 'success');
-            }
-          } catch (error) {
-            console.error('Error al limpiar notificaciones:', error);
-            showToast('Error al eliminar notificaciones', 'danger');
-          }
-        }
-      }
-    ]
-  });
-
-  await alert.present();
-};
-
-// Mostrar action sheet con opciones
-const showActionSheet = async () => {
-  const actionSheet = await actionSheetController.create({
-    header: 'Opciones',
-    buttons: [
-      {
-        text: 'Marcar todas como leídas',
-        icon: checkmarkCircleOutline,
-        handler: markAllAsRead
-      },
-      // {
-      //   text: 'Eliminar leídas',
-      //   icon: trashOutline,
-      //   role: 'destructive',
-      //   handler: clearReadNotifications
-      // },
-      {
-        text: 'Cancelar',
-        role: 'cancel'
-      }
-    ]
-  });
-
-  await actionSheet.present();
-};
-
-// Handle refresh
-const handleRefresh = async (event) => {
-  await Promise.all([
-    loadNotifications(1, false),
-    loadUnreadCount()
-  ]);
-  event.target.complete();
-};
-
-// Cargar más notificaciones (infinite scroll)
-const loadMoreNotifications = async (event) => {
-  if (hasMorePages.value) {
-    await loadNotifications(currentPage.value + 1, true);
-  }
-  event.target.complete();
-};
-
-// Handle click en notificación
-const handleNotificationClick = (notification) => {
-  console.log('Notificación clickeada:', notification);
-  // Aquí puedes agregar lógica adicional si es necesario
-};
-
-// Mostrar toast
-const showToast = async (message, color = 'primary') => {
-  const toast = await toastController.create({
-    message,
-    duration: 2000,
-    position: 'bottom',
-    color
-  });
-  await toast.present();
-};
-
-// Función para cerrar la vista
-const goBack = () => {
-  router.back();
-};
-
-// Lifecycle
-onMounted(() => {
-  loadNotifications();
-  loadUnreadCount();
-
-  // Listener para cuando se recibe una notificación push en foreground
-  const handlePushNotification = (event) => {
-    const notification = event.detail;
-    console.log('Nueva notificación push recibida:', notification);
-
-    // Recargar notificaciones
-    loadNotifications(1, false);
-    loadUnreadCount();
-
-    // Mostrar un toast
-    showToast(notification.title || 'Nueva notificación', 'primary');
-  };
-
-  window.addEventListener('pushNotificationReceived', handlePushNotification);
-
-  // Opcional: polling para actualizar el contador cada 30 segundos
-  const interval = setInterval(loadUnreadCount, 30000);
-
-  // Limpiar listeners al desmontar
-  return () => {
-    clearInterval(interval);
-    window.removeEventListener('pushNotificationReceived', handlePushNotification);
-  };
-});
+}
+async function limpiar() {
+  const alerta = await alertController.create({ header: '¿Borrar los avisos leídos?', message: 'No se puede deshacer.', buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Borrar', role: 'destructive', handler: () => {
+    notificationsService.clearReadNotifications().then(() => { avisos.value = avisos.value.filter((n) => !n.read_at); avisar('Avisos leídos borrados') }).catch((e) => avisar(comoError(e, 'No pudimos borrarlos.').message, { error: true }))
+  } }] })
+  await alerta.present()
+}
+async function masAcciones() {
+  const hoja = await actionSheetController.create({ header: 'Avisos', buttons: [{ text: 'Borrar los leídos', role: 'destructive', handler: () => { limpiar() } }, { text: 'Ajustes de avisos', handler: () => { router.push('/tabs/ajustes') } }, { text: 'Cerrar', role: 'cancel' }] })
+  await hoja.present()
+}
+onIonViewWillEnter(() => cargar())
 </script>
 
 <style scoped>
-/* Toolbar styles */
-ion-header {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
-}
-
-ion-toolbar {
-  --background: var(--ion-toolbar-background);
-  --border-width: 0;
-}
-
-ion-toolbar ion-title {
-  font-weight: bold;
-  font-size: 18px;
-  color: var(--ion-text-color);
-}
-
-ion-toolbar ion-button {
-  --color: var(--ion-color-medium);
-}
-
-ion-toolbar ion-icon {
-  font-size: 24px;
-}
-
-ion-content {
-  --background: var(--ion-background-color);
-}
-
-.notifications-list {
-  padding: 8px;
-  background: var(--ion-background-color);
-}
-
-.loading-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  gap: 16px;
-}
-
-.loading-container p {
-  color: var(--ion-text-color-secondary);
-  font-size: 14px;
-}
-
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 32px;
-  text-align: center;
-}
-
-.empty-state ion-icon {
-  font-size: 80px;
-  margin-bottom: 16px;
-  opacity: 0.5;
-}
-
-.empty-state h2 {
-  color: var(--ion-text-color);
-  font-size: 20px;
-  font-weight: 600;
-  margin: 0 0 8px 0;
-}
-
-.empty-state p {
-  color: var(--ion-text-color-secondary);
-  font-size: 14px;
-  line-height: 1.5;
-  margin: 0;
-}
-
-/* Estilos para el segmento */
-ion-segment {
-  --background: var(--ion-background-color);
-  margin: 0;
-}
-
-ion-segment-button {
-  --indicator-color: var(--ion-color-primary);
-  --color: var(--ion-text-color-secondary);
-  --color-checked: var(--ion-color-primary);
-  font-size: 13px;
-  min-height: 48px;
-}
-
-ion-segment-button ion-icon {
-  font-size: 20px;
-  margin-bottom: 2px;
-}
-
-ion-segment-button ion-badge {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  font-size: 10px;
-  min-width: 18px;
-  height: 18px;
-}
+.filtros { display: flex; gap: 8px; padding: 2px 16px 12px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--lau-linea); }
+.avisos { max-width: 768px; }
+.avisos__pliego { margin: 0; padding: 0; background: var(--lau-superficie); border-bottom: 1px solid var(--lau-linea); list-style: none; }
+.avisos__mas { display: flex; margin: 10px auto; }
+@media (min-width: 768px) { .filtros { padding-inline: 24px; } .avisos { padding: 24px; } .avisos__pliego { border: 1px solid var(--lau-linea); border-radius: var(--lau-r-2); overflow: hidden; } }
 </style>

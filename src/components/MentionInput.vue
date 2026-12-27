@@ -1,294 +1,148 @@
 <template>
-    <div ref="root" class="mention-input">
-        <component
-            :is="multiline ? 'ion-textarea' : 'ion-input'"
-            ref="input"
-            v-model="value"
-            :placeholder="placeholder"
-            class="post-input"
-            :disabled="disabled"
-            :rows="multiline ? rows : undefined"
-            :auto-grow="multiline && autoGrow"
-            :class="inputClass"
-            @ionInput="handleInput"
-            @keydown="handleKeydown"
-            @ionBlur="handleBlur"
-        />
-
-        <Teleport to="body">
-            <div
-                v-if="isOpen"
-                ref="dropdown"
-                class="mention-dropdown"
-                :style="dropdownStyle"
-                role="listbox"
-                aria-label="Amigos para mencionar"
-            >
-                <div v-if="isLoading" class="mention-status">
-                    <ion-spinner name="crescent" />
-                    <span>Buscando amigos...</span>
-                </div>
-                <div v-else-if="errorMessage" class="mention-status mention-error">{{ errorMessage }}</div>
-                <div v-else-if="friends.length === 0" class="mention-status">No se encontraron amigos</div>
-                <button
-                    v-for="(friend, index) in friends"
-                    v-else
-                    :key="friend.id"
-                    type="button"
-                    class="mention-option"
-                    :class="{ 'is-active': index === activeIndex }"
-                    role="option"
-                    :aria-selected="index === activeIndex"
-                    @mousedown.prevent="selectFriend(friend)"
-                >
-                    <ion-avatar>
-                        <img v-if="friend.imagen_url" :src="friend.imagen_url" :alt="friend.name || friend.username" />
-                        <ion-icon v-else :icon="personCircle" />
-                    </ion-avatar>
-                    <span class="mention-user-copy">
-                        <strong>@{{ friend.username }}</strong>
-                        <small>{{ friend.name }}</small>
-                    </span>
-                </button>
-            </div>
-        </Teleport>
-    </div>
+  <div class="mencion">
+    <textarea :id="id" ref="campo" class="mencion__campo" :class="inputClass" :value="modelValue" :rows="rows" :placeholder="placeholder" :disabled="disabled" :maxlength="max || undefined"
+      :aria-label="etiqueta || undefined" :aria-describedby="descritoPor || undefined" autocomplete="off" aria-autocomplete="list" :aria-controls="abierta ? idLista : undefined" :aria-activedescendant="abierta && amigos.length ? `${idLista}-${activo}` : undefined"
+      @input="escribir" @keydown="tecla" @blur="cerrarPronto" @focus="$emit('focus', $event)" />
+    <Teleport to="body">
+      <div v-if="abierta" :id="idLista" class="mencion__lista" :style="posicion" role="listbox" aria-label="Personas para mencionar">
+        <p v-if="cargando" role="status">Buscando…</p>
+        <p v-else-if="error">{{ error }}</p>
+        <p v-else-if="!amigos.length">Nadie con ese nombre entre quienes se siguen con vos.</p>
+        <template v-else>
+          <div v-for="(amigo, i) in amigos" :id="`${idLista}-${i}`" :key="amigo.id" role="option" :aria-selected="i === activo" class="mencion__opcion" @mousedown.prevent="elegir(amigo)">
+            <Retrato :user="amigo" :lado="36" /><span><strong>{{ amigo.name }}</strong><small>@{{ amigo.username }}</small></span>
+          </div>
+        </template>
+      </div>
+    </Teleport>
+  </div>
 </template>
 
-<script>
-import { IonAvatar, IonIcon, IonInput, IonSpinner, IonTextarea } from '@ionic/vue'
-import { personCircle } from 'ionicons/icons'
+<script setup>
+/** Texto que crece con el contenido y menciona con @. Es un textarea nativo: foco, teclado y lectores funcionan solos. */
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import mentionsService from '@/services/mentionsService'
+import Retrato from './lau/Retrato.vue'
 
-export default {
-    name: 'MentionInput',
-    components: { IonAvatar, IonIcon, IonInput, IonSpinner, IonTextarea },
-    props: {
-        modelValue: { type: String, default: '' },
-        placeholder: { type: String, default: '' },
-        disabled: { type: Boolean, default: false },
-        multiline: { type: Boolean, default: false },
-        rows: { type: Number, default: 3 },
-        autoGrow: { type: Boolean, default: false },
-        inputClass: { type: [String, Array, Object], default: 'post-input' }
-    },
-    emits: ['update:modelValue', 'enter'],
-    data() {
-        return {
-            personCircle,
-            value: this.modelValue,
-            friends: [],
-            activeIndex: 0,
-            isLoading: false,
-            isOpen: false,
-            errorMessage: '',
-            debounceTimer: null,
-            requestId: 0,
-            dropdownStyle: {}
-        }
-    },
-    watch: {
-        modelValue(nextValue) {
-            if (nextValue !== this.value) this.value = nextValue
-        },
-        value(nextValue) {
-            this.$emit('update:modelValue', nextValue)
-        }
-    },
-    mounted() {
-        document.addEventListener('mousedown', this.handleOutsideClick)
-        window.addEventListener('resize', this.updateDropdownPosition)
-        window.addEventListener('scroll', this.updateDropdownPosition, true)
-    },
-    beforeUnmount() {
-        document.removeEventListener('mousedown', this.handleOutsideClick)
-        window.removeEventListener('resize', this.updateDropdownPosition)
-        window.removeEventListener('scroll', this.updateDropdownPosition, true)
-        clearTimeout(this.debounceTimer)
-    },
-    methods: {
-        async handleInput() {
-            const input = await this.inputElement()
-            const cursorPosition = input?.selectionStart ?? this.value.length
-            const textBeforeCursor = this.value.slice(0, cursorPosition)
-            const match = textBeforeCursor.match(/(?:^|\s)@([a-zA-Z0-9_]*)$/)
+const props = defineProps({
+  modelValue: { type: String, default: '' }, placeholder: { type: String, default: '' }, disabled: Boolean, rows: { type: Number, default: 1 },
+  max: { type: Number, default: 0 }, altoMax: { type: Number, default: 0 }, enviarConEnter: Boolean, id: { type: String, default: undefined },
+  etiqueta: { type: String, default: '' }, descritoPor: { type: String, default: '' }, inputClass: { type: [String, Array, Object], default: '' },
+})
+const emit = defineEmits(['update:modelValue', 'enter', 'focus'])
 
-            clearTimeout(this.debounceTimer)
-            this.errorMessage = ''
-            this.activeIndex = 0
+const campo = ref(null)
+const idLista = `menciones-${Math.random().toString(36).slice(2, 8)}`
+const abierta = ref(false)
+const cargando = ref(false)
+const amigos = ref([])
+const activo = ref(0)
+const error = ref('')
+const posicion = ref({})
+let turno = 0
+let espera = null
 
-            if (!match) {
-                this.closeDropdown()
-                return
-            }
-
-            const query = match[1]
-            this.isOpen = true
-            this.isLoading = true
-            this.$nextTick(this.updateDropdownPosition)
-            const currentRequestId = ++this.requestId
-            this.debounceTimer = setTimeout(() => this.searchFriends(query, currentRequestId), 300)
-        },
-        async searchFriends(query, currentRequestId) {
-            try {
-                const friends = await mentionsService.searchFriends(query)
-                if (currentRequestId !== this.requestId) return
-                this.friends = friends
-            } catch (error) {
-                if (currentRequestId !== this.requestId) return
-                this.friends = []
-                this.errorMessage = 'No se pudo buscar amigos'
-            } finally {
-                if (currentRequestId === this.requestId) this.isLoading = false
-            }
-        },
-        async inputElement() {
-            return this.$refs.input?.getInputElement?.() || this.$refs.input?.$el?.querySelector('input')
-        },
-        updateDropdownPosition() {
-            if (!this.isOpen || !this.$refs.root) return
-
-            const rect = this.$refs.root.getBoundingClientRect()
-            const margin = 8
-            const spaceBelow = window.innerHeight - rect.bottom - margin
-            const spaceAbove = rect.top - margin
-            const openAbove = spaceBelow < 180 && spaceAbove > spaceBelow
-            const maxHeight = Math.max(96, Math.min(240, openAbove ? spaceAbove : spaceBelow))
-
-            this.dropdownStyle = {
-                top: `${openAbove ? Math.max(margin, rect.top - maxHeight - 6) : rect.bottom + 6}px`,
-                left: `${Math.max(margin, rect.left)}px`,
-                width: `${Math.min(rect.width, window.innerWidth - (Math.max(margin, rect.left) + margin))}px`,
-                maxHeight: `${maxHeight}px`
-            }
-        },
-        async selectFriend(friend) {
-            const input = await this.inputElement()
-            const cursorPosition = input?.selectionStart ?? this.value.length
-            const textBeforeCursor = this.value.slice(0, cursorPosition)
-            const mentionStart = textBeforeCursor.search(/@[a-zA-Z0-9_]*$/)
-            if (mentionStart < 0) return
-
-            const beforeMention = this.value.slice(0, mentionStart)
-            const afterCursor = this.value.slice(cursorPosition)
-            this.value = `${beforeMention}@${friend.username} ${afterCursor}`
-            this.closeDropdown()
-            this.$nextTick(async () => {
-                const updatedInput = await this.inputElement()
-                const nextCursor = beforeMention.length + friend.username.length + 2
-                updatedInput?.setSelectionRange(nextCursor, nextCursor)
-                updatedInput?.focus()
-            })
-        },
-        handleKeydown(event) {
-            if (event.key === 'Enter' && !this.isOpen) {
-                event.preventDefault()
-                this.$emit('enter')
-                return
-            }
-            if (!this.isOpen) return
-            if (event.key === 'Escape') {
-                event.preventDefault()
-                this.closeDropdown()
-            } else if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                this.activeIndex = Math.min(this.activeIndex + 1, this.friends.length - 1)
-            } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                this.activeIndex = Math.max(this.activeIndex - 1, 0)
-            } else if (event.key === 'Enter' && this.friends[this.activeIndex]) {
-                event.preventDefault()
-                this.selectFriend(this.friends[this.activeIndex])
-            }
-        },
-        handleBlur() {
-            window.setTimeout(() => {
-                if (!this.$refs.root?.contains(document.activeElement)) this.closeDropdown()
-            }, 0)
-        },
-        handleOutsideClick(event) {
-            if (!this.$refs.root?.contains(event.target) && !this.$refs.dropdown?.contains(event.target)) {
-                this.closeDropdown()
-            }
-        },
-        closeDropdown() {
-            this.isOpen = false
-            this.isLoading = false
-            this.friends = []
-            this.requestId++
-        }
-    }
+function crecer() {
+  const el = campo.value
+  if (!el) return
+  el.style.height = 'auto'
+  const alto = props.altoMax ? Math.min(el.scrollHeight, props.altoMax) : el.scrollHeight
+  if (alto) el.style.height = `${alto}px`
+  el.style.overflowY = props.altoMax && el.scrollHeight > props.altoMax ? 'auto' : 'hidden'
 }
+watch(() => props.modelValue, () => nextTick(crecer))
+let medida = null
+onMounted(() => {
+  crecer()
+  // El ancho también cambia el alto necesario
+  if (typeof ResizeObserver !== 'undefined') {
+    let ancho = 0
+    medida = new ResizeObserver(([e]) => { if (Math.abs(e.contentRect.width - ancho) > 1) { ancho = e.contentRect.width; crecer() } })
+    medida.observe(campo.value)
+  }
+})
+
+const consulta = () => {
+  const hasta = campo.value?.selectionStart ?? props.modelValue.length
+  return campo.value?.value.slice(0, hasta).match(/(?:^|\s)@([a-zA-Z0-9_]*)$/)
+}
+
+function ubicar() {
+  const r = campo.value.getBoundingClientRect()
+  const arriba = window.innerHeight - r.bottom < 220 && r.top > 220
+  posicion.value = { left: `${Math.max(8, r.left)}px`, width: `${Math.min(360, r.width, window.innerWidth - 16)}px`, ...(arriba ? { bottom: `${window.innerHeight - r.top + 6}px` } : { top: `${r.bottom + 6}px` }) }
+}
+
+function escribir(e) {
+  emit('update:modelValue', e.target.value)
+  crecer()
+  clearTimeout(espera)
+  const m = consulta()
+  if (!m) return cerrar()
+  const mio = ++turno
+  Object.assign(activo, { value: 0 })
+  abierta.value = true
+  cargando.value = true
+  error.value = ''
+  ubicar()
+  espera = setTimeout(async () => {
+    try {
+      const lista = await mentionsService.searchFriends(m[1])
+      if (mio === turno) amigos.value = lista
+    } catch {
+      if (mio === turno) error.value = 'No pudimos buscar personas.'
+    } finally {
+      if (mio === turno) cargando.value = false
+    }
+  }, 250)
+}
+
+function cerrar() {
+  turno++
+  abierta.value = false
+}
+const cerrarPronto = () => setTimeout(cerrar, 120)
+
+function elegir(amigo) {
+  const el = campo.value
+  const hasta = el.selectionStart
+  const antes = el.value.slice(0, hasta).replace(/@[a-zA-Z0-9_]*$/, '')
+  const texto = `${antes}@${amigo.username} ${el.value.slice(hasta)}`
+  emit('update:modelValue', texto)
+  cerrar()
+  nextTick(() => {
+    const fin = antes.length + amigo.username.length + 2
+    el.focus()
+    el.setSelectionRange(fin, fin)
+  })
+}
+
+function tecla(e) {
+  if (abierta.value && amigos.value.length && !cargando.value) {
+    const n = amigos.value.length
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); activo.value = (activo.value + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; return }
+    if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); elegir(amigos.value[activo.value]); return }
+  }
+  if (e.key === 'Escape' && abierta.value) { e.preventDefault(); e.stopPropagation(); cerrar(); return }
+  if (e.key === 'Enter' && !e.isComposing && ((e.ctrlKey || e.metaKey) || (props.enviarConEnter && !e.shiftKey))) { e.preventDefault(); emit('enter') }
+}
+
+onBeforeUnmount(() => { clearTimeout(espera); medida?.disconnect() })
+defineExpose({ focus: (opciones) => campo.value?.focus(opciones), el: campo })
 </script>
 
 <style scoped>
-.mention-input {
-    position: relative;
-    flex: 1;
-}
-
-.mention-dropdown {
-    position: fixed;
-    z-index: 10000;
-    overflow-y: auto;
-    padding: 6px;
-    border: 1px solid var(--ion-color-light-shade);
-    border-radius: 12px;
-    background: var(--ion-background-color);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
-}
-
-.mention-option {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    gap: 10px;
-    padding: 8px;
-    border: 0;
-    border-radius: 8px;
-    color: var(--ion-text-color);
-    background: transparent;
-    text-align: left;
-}
-
-.mention-option.is-active,
-.mention-option:hover {
-    background: var(--ion-color-light);
-}
-
-.mention-option ion-avatar {
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
-}
-
-.mention-user-copy {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-}
-
-.mention-user-copy strong {
-    color: var(--ion-color-primary);
-}
-
-.mention-user-copy small {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.mention-status {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    min-height: 44px;
-    color: var(--ion-color-medium);
-    font-size: 0.9rem;
-}
-
-.mention-error {
-    color: var(--ion-color-danger);
-}
+.mencion { position: relative; flex: 1; min-width: 0; }
+.mencion__campo { display: block; width: 100%; min-height: 44px; padding: 10px 0; border: 0; background: transparent; color: var(--lau-tinta); font-size: 1rem; line-height: 1.5; resize: none; overflow: hidden; caret-color: var(--lau-accion); }
+/* El foco se marca con una línea bajo el campo, igual que un renglón de cuaderno */
+.mencion__campo:focus-visible { outline: none; }
+.mencion::after { content: ''; position: absolute; inset: auto 0 0; height: 2px; border-radius: 2px; background: var(--lau-accion); opacity: 0; }
+.mencion:focus-within::after { opacity: 1; }
+.mencion__campo::placeholder { color: var(--lau-tinta-3); opacity: 1; }
+.mencion__lista { position: fixed; z-index: 30000; max-height: 260px; overflow-y: auto; padding: 6px; border: 1px solid var(--lau-linea); border-radius: var(--lau-r-2); background: var(--lau-superficie); box-shadow: var(--lau-sombra-2); }
+.mencion__lista p { margin: 0; padding: 12px; color: var(--lau-tinta-2); }
+.mencion__opcion { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px; border-radius: var(--lau-r-1); cursor: pointer; line-height: 1.25; }
+.mencion__opcion[aria-selected='true'] { background: var(--lau-accion-suave); }
+.mencion__opcion span:last-child { display: grid; min-width: 0; }
+.mencion__opcion small { color: var(--lau-tinta-2); font-size: 0.875rem; }
 </style>

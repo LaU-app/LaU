@@ -1,148 +1,48 @@
 <template>
-    <ion-button :fill="isFollowing ? 'outline' : 'solid'" :color="isFollowing ? 'medium' : 'primary'"
-        :disabled="isLoading" @click.stop="handleToggleFollow" :class="['follow-button', { 'icon-only': iconOnly }]">
-        <ion-spinner v-if="isLoading" name="crescent" slot="start"></ion-spinner>
-        <svg v-else-if="!isFollowing" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"
-            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-            class="custom-icon" slot="start">
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path d="M8 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0" />
-            <path d="M16 19h6" />
-            <path d="M19 16v6" />
-            <path d="M6 21v-2a4 4 0 0 1 4 -4h4" />
-        </svg>
-        <svg v-else xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
-            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="custom-icon"
-            slot="start">
-            <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-            <path d="M5 12l5 5l10 -10" />
-        </svg>
-        <ion-label v-if="!iconOnly">{{ buttonText }}</ion-label>
-    </ion-button>
+  <button ref="boton" type="button" class="lau-boton" :class="siguiendo ? 'lau-boton--borde' : 'lau-boton--primario'" :aria-pressed="siguiendo" :aria-label="`${siguiendo ? 'Siguiendo' : 'Seguir'}${nombre ? ` a ${nombre}` : ''}`" :disabled="enviando" @click.stop="alternar">
+    <ion-icon v-if="siguiendo" :icon="checkmark" aria-hidden="true" />{{ siguiendo ? 'Siguiendo' : 'Seguir' }}
+  </button>
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue';
-import { IonButton, IonLabel, IonSpinner, toastController } from '@ionic/vue';
-import { followersService } from '@/services/followersService';
+import { ref, watch } from 'vue'
+import { IonIcon } from '@ionic/vue'
+import { checkmark } from 'ionicons/icons'
+import { followersService } from '@/services/followersService'
+import { saltar } from '@/utils/movimiento'
+import { estallar } from '@/utils/particulas'
+import { avisar } from '@/utils/useAvisos'
 
-const props = defineProps({
-    userId: {
-        type: Number,
-        required: true
-    },
-    initialFollowStatus: {
-        type: Boolean,
-        default: false
-    },
-    followersCount: {
-        type: Number,
-        default: 0
-    },
-    iconOnly: {
-        type: Boolean,
-        default: false
-    }
-});
+const props = defineProps({ userId: { type: Number, required: true }, initialFollowStatus: Boolean, followersCount: { type: Number, default: 0 }, nombre: { type: String, default: '' } })
+const emit = defineEmits(['follow', 'unfollow', 'update'])
+const siguiendo = ref(props.initialFollowStatus)
+const enviando = ref(false)
+const boton = ref(null)
+watch(() => props.initialFollowStatus, (v) => (siguiendo.value = v))
 
-const emit = defineEmits(['follow', 'unfollow', 'update']);
-
-const isFollowing = ref(props.initialFollowStatus);
-const isLoading = ref(false);
-const localFollowersCount = ref(props.followersCount);
-
-watch(() => props.initialFollowStatus, value => { isFollowing.value = value; });
-watch(() => props.followersCount, value => { localFollowersCount.value = value; });
-
-const buttonText = computed(() => isLoading.value ? 'Procesando...' : isFollowing.value ? 'Siguiendo' : 'Seguir');
-
-function applyFollowState(data) {
-    isFollowing.value = data.is_following;
-    if (data.followers_count !== undefined) localFollowersCount.value = data.followers_count;
-    const detail = { userId: props.userId, isFollowing: isFollowing.value, followersCount: localFollowersCount.value };
-    emit(isFollowing.value ? 'follow' : 'unfollow', detail);
-    emit('update', detail);
+function aplicar(data) {
+  siguiendo.value = data.is_following
+  const detalle = { userId: props.userId, isFollowing: data.is_following, followersCount: data.followers_count ?? props.followersCount }
+  emit(data.is_following ? 'follow' : 'unfollow', detalle)
+  emit('update', detalle)
 }
 
-const handleToggleFollow = async () => {
-    if (isLoading.value) return;
-    isLoading.value = true;
-    try {
-        const result = isFollowing.value
-            ? await followersService.unfollowUser(props.userId)
-            : await followersService.followUser(props.userId);
-        if (result.success && typeof result.data?.is_following === 'boolean') {
-            applyFollowState(result.data);
-            return;
-        }
-
-        // Reconcile with the server if a request failed after storing the relation.
-        const current = await followersService.checkFollowStatus(props.userId);
-        if (current.success && typeof current.data?.is_following === 'boolean') applyFollowState(current.data);
-        const toast = await toastController.create({
-            message: result.error || 'No pudimos actualizar el seguimiento.',
-            duration: 2500,
-            position: 'bottom',
-            color: 'danger'
-        });
-        await toast.present();
-    } catch (error) {
-        console.error('[FollowButton] Error al actualizar seguimiento:', error);
-        const toast = await toastController.create({
-            message: 'No pudimos actualizar el seguimiento.',
-            duration: 2500,
-            position: 'bottom',
-            color: 'danger'
-        });
-        await toast.present();
-    } finally {
-        isLoading.value = false;
-    }
-};
-
-defineExpose({
-    isFollowing,
-    followersCount: localFollowersCount
-});
+async function alternar() {
+  if (enviando.value) return
+  enviando.value = true
+  const antes = siguiendo.value
+  siguiendo.value = !antes
+  saltar(boton.value, { transform: 'scale(0.84)', opacity: 1 })
+  if (!antes) estallar(boton.value, { stickers: ['corazon'], cantidad: 10, fuerza: 0.7 })
+  const r = antes ? await followersService.unfollowUser(props.userId) : await followersService.followUser(props.userId)
+  if (r.success && typeof r.data?.is_following === 'boolean') aplicar(r.data)
+  else {
+    siguiendo.value = antes
+    // La petición pudo guardarse aunque la respuesta fallara: manda el servidor
+    const real = await followersService.checkFollowStatus(props.userId)
+    if (real.success && typeof real.data?.is_following === 'boolean') aplicar(real.data)
+    if (siguiendo.value === antes) avisar(r.error || 'No pudimos actualizar el seguimiento.', { error: true })
+  }
+  enviando.value = false
+}
 </script>
-
-<style scoped>
-.follow-button {
-    --padding-start: 16px;
-    --padding-end: 16px;
-    min-width: 120px;
-    text-transform: none;
-    font-weight: 600;
-}
-
-.follow-button.icon-only {
-    --padding-start: 12px;
-    --padding-end: 12px;
-    min-width: 44px;
-    width: 44px;
-    height: 44px;
-    --border-radius: 50%;
-}
-
-.follow-button.icon-only ion-icon {
-    margin: 0;
-}
-
-.follow-button.icon-only .custom-icon {
-    margin: 0;
-}
-
-.follow-button .custom-icon {
-    margin-inline-end: 8px;
-}
-
-.follow-button ion-spinner {
-    width: 16px;
-    height: 16px;
-}
-
-.follow-button ion-icon {
-    font-size: 18px;
-    margin-right: 4px;
-}
-</style>
