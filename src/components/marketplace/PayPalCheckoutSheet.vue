@@ -1,8 +1,8 @@
 <template>
-  <div class="study-ui market-ui checkout-sheet">
+  <div class="market-ui checkout-sheet">
     <header class="sheet-head">
       <h2>{{ phase === 'completed' ? 'Pago completado' : 'Confirmar compra' }}</h2>
-      <button class="study-icon-button" aria-label="Cerrar" :disabled="phase === 'processing'" @click="$emit('close')"><ion-icon :icon="closeOutline"/></button>
+      <button class="lau-icono" aria-label="Cerrar" :disabled="phase === 'processing'" @click="$emit('close')"><ion-icon :icon="closeOutline" aria-hidden="true"/></button>
     </header>
 
     <div class="sheet-body">
@@ -14,7 +14,7 @@
         <!-- Resumen calculado por el backend: comercio, producto, precio, moneda y total -->
         <section class="summary study-card" aria-label="Resumen de la compra">
           <div class="summary-store">
-            <span class="store-logo"><img v-if="quote.store.logo_url" :src="quote.store.logo_url" alt=""/><ion-icon v-else :icon="storefrontOutline"/></span>
+            <span class="store-logo"><img v-if="quote.store.logo_url" :src="quote.store.logo_url" alt=""/><ion-icon v-else :icon="storefrontOutline" aria-hidden="true"/></span>
             <div>
               <b>{{ quote.store.name }}</b>
               <VerifiedBadge paypal/>
@@ -22,13 +22,13 @@
           </div>
           <template v-if="isCart">
             <div v-for="item in quote.items" :key="item.product_id" class="summary-product">
-              <span class="thumb"><img v-if="item.image_url" :src="item.image_url" alt=""/><ion-icon v-else :icon="cubeOutline"/></span>
+              <span class="thumb"><img v-if="item.image_url" :src="item.image_url" alt=""/><ion-icon v-else :icon="cubeOutline" aria-hidden="true"/></span>
               <span class="line-name">{{ item.name }}<small>{{ item.quantity }} × ${{ item.unit_price }}</small></span>
               <b>${{ item.subtotal }}</b>
             </div>
           </template>
           <div v-else class="summary-product">
-            <span class="thumb"><img v-if="quote.product.image_url" :src="quote.product.image_url" alt=""/><ion-icon v-else :icon="cubeOutline"/></span>
+            <span class="thumb"><img v-if="quote.product.image_url" :src="quote.product.image_url" alt=""/><ion-icon v-else :icon="cubeOutline" aria-hidden="true"/></span>
             <span>{{ quote.product.name }}</span>
           </div>
           <dl class="summary-lines">
@@ -49,7 +49,7 @@
           <div v-if="phase !== 'idle' || buttonsReady" class="checkout-status" :class="`is-${phase}`" role="status" aria-live="polite">
             <span class="study-symbol" :class="statusView.tone">
               <ion-spinner v-if="statusView.busy" name="crescent"/>
-              <ion-icon v-else :icon="statusView.icon"/>
+              <ion-icon v-else :icon="statusView.icon" aria-hidden="true"/>
             </span>
             <div><b>{{ statusView.title }}</b><span class="study-muted">{{ statusView.text }}</span></div>
           </div>
@@ -62,7 +62,7 @@
 
         <template v-else-if="capture">
           <div class="checkout-status is-completed" role="status">
-            <span class="study-symbol tone-green"><ion-icon :icon="checkmarkCircleOutline"/></span>
+            <span class="study-symbol tone-green"><ion-icon :icon="checkmarkCircleOutline" aria-hidden="true"/></span>
             <div><b>¡Listo! PayPal confirmó tu pago.</b><span class="study-muted">{{ capture.store }} ya tiene tu pedido. Coordiná la entrega desde Mis compras.</span></div>
           </div>
           <dl class="receipt">
@@ -72,10 +72,10 @@
             <div><dt>PayPal Order ID</dt><dd><code>{{ maskId(capture.order_id) }}</code></dd></div>
             <div><dt>Capture ID</dt><dd><code>{{ maskId(capture.capture_id) }}</code></dd></div>
           </dl>
-          <button class="study-button" @click="$emit('orders')"><ion-icon :icon="receiptOutline"/>Ver mis compras</button>
+          <button class="study-button" @click="$emit('orders')"><ion-icon :icon="receiptOutline" aria-hidden="true"/>Ver mis compras</button>
         </template>
 
-        <p class="study-muted footnote"><ion-icon :icon="lockClosedOutline"/>Pagás en PayPal: LaU no ve ni guarda los datos de tu cuenta o tarjeta. El precio y el comercio los valida LaU antes de cobrar.</p>
+        <p class="study-muted footnote"><ion-icon :icon="lockClosedOutline" aria-hidden="true"/>Pagás en PayPal: LaU no ve ni guarda los datos de tu cuenta o tarjeta. El precio y el comercio los valida LaU antes de cobrar.</p>
       </template>
     </div>
   </div>
@@ -221,47 +221,48 @@ onBeforeUnmount(() => { buttons?.close().catch(() => undefined) })
 </script>
 
 <style scoped>
-.checkout-sheet { display: flex; flex-direction: column; height: 100%; background: var(--study-bg); color: var(--study-text); }
+.checkout-sheet { display: flex; flex-direction: column; height: 100%; background: var(--lau-papel); color: var(--lau-tinta); }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 20px 8px; }
-.sheet-head h2 { font-size: 20px; font-weight: 800; letter-spacing: -.02em; }
+.sheet-head h2 { font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.5rem; letter-spacing: 0; }
 .sheet-body { flex: 1; overflow-y: auto; display: grid; align-content: start; gap: 14px; padding: 8px 20px calc(24px + env(safe-area-inset-bottom)); }
 .summary { display: grid; gap: 14px; padding: 18px; border-radius: 22px; }
 .summary-store { display: flex; align-items: center; gap: 12px; }
 .summary-store > div { display: grid; gap: 4px; min-width: 0; }
-.summary-store b { font-size: 15px; }
-.summary-store .store-logo { width: 46px; height: 46px; border-radius: 14px; color: var(--study-purple); background: var(--study-purple-soft); font-size: 20px; }
-.summary-product { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--study-bg); font-weight: 600; font-size: 14px; }
-.summary-product .thumb { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: var(--study-track); color: var(--study-faint); }
+.summary-store b { font-size: 1rem; }
+.summary-store .store-logo { width: 46px; height: 46px; border-radius: 14px; color: var(--lau-accion); background: var(--lau-accion-suave); font-size: 1.25rem; }
+.summary-product { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 16px; background: var(--lau-papel); font-weight: 600; font-size: 0.9375rem; }
+.summary-product .thumb { width: 44px; height: 44px; border-radius: 12px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: var(--lau-superficie-2); color: var(--lau-tinta-3); }
 .summary-product img { width: 100%; height: 100%; object-fit: cover; }
 .summary-product .line-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.summary-product .line-name small { color: var(--study-muted); font-weight: 500; font-size: 12px; }
-.summary-product > b { font-size: 14px; }
-.summary-lines { display: grid; gap: 8px; margin: 0; font-size: 14px; }
+.summary-product .line-name small { color: var(--lau-tinta-2); font-weight: 500; font-size: 0.875rem; }
+.summary-product > b { font-size: 0.9375rem; }
+.summary-lines { display: grid; gap: 8px; margin: 0; font-size: 0.9375rem; }
 .summary-lines div { display: flex; justify-content: space-between; gap: 12px; }
-.summary-lines dt { color: var(--study-muted); }
+.summary-lines dt { color: var(--lau-tinta-2); }
 .summary-lines dd { margin: 0; font-weight: 600; }
-.summary-lines .total { padding-top: 10px; border-top: 1px dashed var(--study-border); font-size: 16px; }
-.summary-lines .total dd { font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
-.summary-lines .total small { font-size: 12px; color: var(--study-muted); font-weight: 600; }
-.confirm-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; border: 1.5px solid var(--study-border); background: var(--study-surface); font-size: 14px; line-height: 20px; cursor: pointer; transition: border-color .2s ease; }
-.confirm-row.checked { border-color: var(--study-green); }
-.confirm-row input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--study-green-ink); flex-shrink: 0; }
+.summary-lines .total { padding-top: 10px; border-top: 1px dashed var(--lau-linea); font-size: 1rem; }
+.summary-lines .total dd { font-size: 1.375rem; font-weight: 700; }
+.summary-lines .total small { font-size: 0.875rem; color: var(--lau-tinta-2); font-weight: 600; }
+.confirm-row { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; border: 1.5px solid var(--lau-linea); background: var(--lau-superficie); font-size: 0.9375rem; line-height: 1.3; cursor: pointer; transition: border-color .2s ease; }
+.confirm-row.checked { border-color: var(--lau-util); }
+.confirm-row input { width: 20px; height: 20px; margin-top: 1px; accent-color: var(--lau-util); flex-shrink: 0; }
 .hint { text-align: center; }
 .checkout-status { display: flex; align-items: center; gap: 12px; }
+.study-symbol { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--lau-accion-suave); color: var(--lau-accion); font-size: 1.375rem; } .tone-green { background: var(--lau-util-suave); color: var(--lau-util); } .tone-orange { background: var(--lau-encuesta-suave); color: var(--lau-encuesta-texto); }
 .checkout-status > div { display: grid; gap: 2px; min-width: 0; }
-.checkout-status b { font-size: 15px; line-height: 20px; }
+.checkout-status b { font-size: 1rem; line-height: 1.3; }
 .checkout-status ion-spinner { width: 20px; height: 20px; color: currentColor; }
 /* El iframe de PayPal es "light": así no aparece con fondo blanco en modo oscuro. */
 .paypal-buttons { min-height: 48px; width: 100%; color-scheme: light; }
-.receipt { display: grid; gap: 10px; margin: 0; padding: 16px; border-radius: 16px; background: var(--study-green-soft); }
-.receipt div { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
-.receipt dt { color: var(--study-muted); }
+.receipt { display: grid; gap: 10px; margin: 0; padding: 16px; border-radius: 16px; background: var(--lau-util-suave); }
+.receipt div { display: flex; justify-content: space-between; gap: 12px; font-size: 0.9375rem; }
+.receipt dt { color: var(--lau-tinta-2); }
 .receipt dd { margin: 0; font-weight: 700; text-align: right; overflow-wrap: anywhere; }
-.receipt code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .04em; }
+.receipt code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .footnote { display: flex; gap: 6px; align-items: flex-start; }
 .footnote ion-icon { flex-shrink: 0; margin-top: 3px; }
 .sheet-skeleton { display: grid; gap: 12px; }
-.sheet-skeleton i { display: block; height: 120px; border-radius: 22px; background: var(--study-track); animation: sheet-pulse 1.2s ease-in-out infinite alternate; }
+.sheet-skeleton i { display: block; height: 120px; border-radius: 22px; background: var(--lau-superficie-2); animation: sheet-pulse 1.2s ease-in-out infinite alternate; }
 .sheet-skeleton i + i { height: 56px; }
 @keyframes sheet-pulse { to { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { .sheet-skeleton i { animation: none; } }

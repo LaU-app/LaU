@@ -1,16 +1,9 @@
 <template>
-  <ion-page class="study-ui market-ui">
-    <AppHeader :isDarkMode="isDarkMode" :isAuthenticated="true" @toggleDarkMode="toggleDarkMode"/>
+  <ion-page class="market-ui">
+    <AppHeader/>
     <ion-content>
-      <main class="study-shell study-body merchant-page">
-        <div class="detail-toolbar">
-          <button class="study-icon-button" aria-label="Volver" @click="back"><ion-icon :icon="arrowBackOutline"/></button>
-        </div>
-
-        <header class="market-welcome">
-          <h1>Tu negocio en LaU</h1>
-          <p class="study-muted intro">Tres pasos separados. Avanzá solo hasta donde lo necesités.</p>
-        </header>
+      <main class="mercado merchant-page">
+        <CabezaMercado titulo="Tu negocio en LaU" texto="Tres pasos sueltos. Llegá hasta donde te sirva." volver="/tabs/marketplace/dashboard"/>
 
         <p v-if="error" class="study-error" role="alert">{{ error }} <button class="study-link" @click="load">Reintentar</button></p>
         <div v-if="loading && !status" class="merchant-skeleton" aria-hidden="true"><i/><i/><i/></div>
@@ -19,19 +12,19 @@
           <!-- 1. Tienda: cualquiera la abre (emprendimiento) -->
           <section class="level study-card" :class="{ done: !!store }">
             <div class="level-head">
-              <span class="level-num">1</span>
-              <div><h2>Tienda</h2><p>Nombre, logo y vitrina. Sin papeles.</p></div>
-              <span v-if="store" class="level-state ok"><ion-icon :icon="checkmarkOutline"/>Lista</span>
+              <span class="level-num"><PiezaMercado id="puesto"/></span>
+              <div><h2>Tienda</h2><p>Nombre, letrero y mostrador. Sin papeles.</p></div>
+              <span v-if="store" class="level-state ok"><ion-icon :icon="checkmarkOutline" aria-hidden="true"/>Lista</span>
             </div>
 
             <div v-if="!store" class="level-body">
               <p class="study-muted">Ideal si estás empezando: vendés con apartado y te pagan al entregar.</p>
-              <button class="study-button" @click="openStore(null)"><ion-icon :icon="addOutline"/>Crear mi tienda</button>
+              <button class="study-button" @click="openStore(null)"><ion-icon :icon="addOutline" aria-hidden="true"/>Crear mi tienda</button>
             </div>
 
             <div v-else class="level-body">
               <div class="store-row">
-                <span class="store-logo"><img v-if="store.logo_url" :src="store.logo_url" :alt="store.name"/><ion-icon v-else :icon="storefrontOutline"/></span>
+                <span class="store-logo"><img v-if="store.logo_url" :src="store.logo_url" :alt="store.name"/><ion-icon v-else :icon="storefrontOutline" aria-hidden="true"/></span>
                 <div>
                   <b>{{ store.name }}</b>
                   <VerifiedBadge v-if="store.is_verified" :paypal="store.accepts_paypal"/>
@@ -39,8 +32,8 @@
                 </div>
               </div>
               <div class="actions-2">
-                <button class="study-button secondary-button" @click="router.push(`/tabs/marketplace/store/${store.slug}`)"><ion-icon :icon="eyeOutline"/>Ver tienda</button>
-                <button class="study-button secondary-button" @click="publish"><ion-icon :icon="addOutline"/>Publicar</button>
+                <button class="study-button secondary-button" @click="router.push(`/tabs/marketplace/store/${store.slug}`)"><ion-icon :icon="eyeOutline" aria-hidden="true"/>Ver tienda</button>
+                <button class="study-button secondary-button" @click="publish"><ion-icon :icon="addOutline" aria-hidden="true"/>Publicar</button>
               </div>
             </div>
           </section>
@@ -48,29 +41,29 @@
           <!-- 2. Negocio verificado: revisión legal del equipo de LaU -->
           <section class="level study-card" :class="{ done: verificationStatus === 'approved', locked: !store }">
             <div class="level-head">
-              <span class="level-num">2</span>
+              <span class="level-num"><PiezaMercado id="carne"/></span>
               <div><h2>Negocio verificado</h2><p>Para negocios inscritos legalmente.</p></div>
-              <span v-if="verificationStatus === 'approved'" class="level-state ok"><ion-icon :icon="shieldCheckmarkOutline"/>Verificado</span>
-              <span v-else-if="verificationStatus === 'submitted'" class="level-state wait"><ion-icon :icon="hourglassOutline"/>En revisión</span>
-              <span v-else-if="verificationStatus === 'rejected'" class="level-state warn"><ion-icon :icon="alertCircleOutline"/>Con cambios</span>
-              <span v-else-if="verificationStatus === 'suspended'" class="level-state warn"><ion-icon :icon="alertCircleOutline"/>Suspendido</span>
+              <span v-if="verificationStatus === 'approved'" class="level-state ok"><ion-icon :icon="shieldCheckmarkOutline" aria-hidden="true"/>Verificado</span>
+              <span v-else-if="verificationStatus === 'submitted'" class="level-state wait"><ion-icon :icon="hourglassOutline" aria-hidden="true"/>En revisión</span>
+              <span v-else-if="verificationStatus === 'rejected'" class="level-state warn"><ion-icon :icon="alertCircleOutline" aria-hidden="true"/>Con cambios</span>
+              <span v-else-if="verificationStatus === 'suspended'" class="level-state warn"><ion-icon :icon="alertCircleOutline" aria-hidden="true"/>Suspendido</span>
             </div>
 
-            <div v-if="!store" class="level-body"><p class="study-muted"><ion-icon :icon="lockClosedOutline"/> Primero creá tu tienda.</p></div>
+            <div v-if="!store" class="level-body"><p class="study-muted"><ion-icon :icon="lockClosedOutline" aria-hidden="true"/> Primero creá tu tienda.</p></div>
 
             <!-- Sin solicitud: requisitos antes del formulario (no es para todos) -->
             <div v-else-if="verificationStatus === 'none' && !formOpen" class="level-body">
               <ul class="reqs">
-                <li v-for="req in requirements" :key="req"><ion-icon :icon="documentTextOutline"/>{{ req }}</li>
+                <li v-for="req in requirements" :key="req"><ion-icon :icon="documentTextOutline" aria-hidden="true"/>{{ req }}</li>
               </ul>
               <p class="study-muted small">¿Todavía no tenés papeles? Seguí vendiendo como emprendimiento: no hace falta verificarte.</p>
-              <button class="study-button" @click="formOpen = true"><ion-icon :icon="ribbonOutline"/>Tengo los documentos</button>
+              <button class="study-button" @click="formOpen = true"><ion-icon :icon="ribbonOutline" aria-hidden="true"/>Tengo los documentos</button>
             </div>
 
             <!-- Formulario legal (primera vez o tras observaciones) -->
             <form v-else-if="showForm" class="level-body legal-form" novalidate @submit.prevent="submit">
               <div v-if="verificationStatus === 'rejected'" class="notice notice-warn" role="alert">
-                <ion-icon :icon="alertCircleOutline"/>
+                <ion-icon :icon="alertCircleOutline" aria-hidden="true"/>
                 <div><b>LaU pidió cambios</b><p>{{ status.verification?.review_notes }}</p></div>
               </div>
 
@@ -120,7 +113,7 @@
                 <span class="docs-title">Documentos <small>PDF o foto · máx. 5 MB · solo los ve el equipo de LaU</small></span>
                 <label v-for="doc in documentSlots" :key="doc.kind" class="upload" :class="{ filled: files[doc.kind] || doc.sent }">
                   <input type="file" accept="application/pdf,image/png,image/jpeg" @change="pickDocument(doc.kind, $event)"/>
-                  <ion-icon :icon="files[doc.kind] || doc.sent ? checkmarkCircleOutline : documentAttachOutline"/>
+                  <ion-icon :icon="files[doc.kind] || doc.sent ? checkmarkCircleOutline : documentAttachOutline" aria-hidden="true"/>
                   <span>
                     <b>{{ doc.label }}</b>
                     <small>{{ files[doc.kind]?.name || (doc.sent ? `Enviado: ${doc.name || 'archivo'}` : doc.hint) }}</small>
@@ -131,7 +124,7 @@
 
               <label class="opt-in" :class="{ checked: form.request_paypal }">
                 <input v-model="form.request_paypal" type="checkbox"/>
-                <ion-icon :icon="logoPaypal"/>
+                <ion-icon :icon="logoPaypal" aria-hidden="true"/>
                 <span><b>También quiero cobrar con PayPal</b><small>Opcional. Lo revisamos aparte y lo podés pedir después.</small></span>
               </label>
 
@@ -143,7 +136,7 @@
 
               <div class="actions-2">
                 <button class="study-button" type="submit" :disabled="submitting">
-                  <ion-spinner v-if="submitting" name="crescent"/><ion-icon v-else :icon="sendOutline"/>
+                  <ion-spinner v-if="submitting" name="crescent"/><ion-icon v-else :icon="sendOutline" aria-hidden="true"/>
                   {{ submitting ? 'Enviando…' : 'Enviar a revisión' }}
                 </button>
                 <button v-if="verificationStatus === 'none'" class="study-link" type="button" @click="formOpen = false">Ahora no</button>
@@ -156,7 +149,7 @@
                 <div><dt>Razón social</dt><dd>{{ status.verification?.legal_name }}</dd></div>
                 <div><dt>Documentos</dt><dd>{{ sentDocuments }} de 3</dd></div>
               </dl>
-              <button class="study-link" @click="load"><ion-icon :icon="refreshOutline"/>Actualizar</button>
+              <button class="study-link" @click="load"><ion-icon :icon="refreshOutline" aria-hidden="true"/>Actualizar</button>
             </div>
 
             <div v-else-if="verificationStatus === 'suspended'" class="level-body">
@@ -171,19 +164,19 @@
           <!-- 3. Pagos en línea: aparte y opcional -->
           <section class="level study-card" :class="{ done: store?.accepts_paypal, locked: !canUseGateways }">
             <div class="level-head">
-              <span class="level-num">3</span>
+              <span class="level-num"><PiezaMercado id="precio"/></span>
               <div><h2>Pagos en línea</h2><p>Opcional. Sin esto, los estudiantes apartan y pagan al recibir.</p></div>
-              <span v-if="store?.accepts_paypal" class="level-state ok"><ion-icon :icon="logoPaypal"/>Activo</span>
+              <span v-if="store?.accepts_paypal" class="level-state ok"><ion-icon :icon="logoPaypal" aria-hidden="true"/>Activo</span>
             </div>
 
             <div v-if="!canUseGateways" class="level-body">
-              <p class="study-muted"><ion-icon :icon="lockClosedOutline"/> Disponible para negocios verificados.</p>
+              <p class="study-muted"><ion-icon :icon="lockClosedOutline" aria-hidden="true"/> Disponible para negocios verificados.</p>
             </div>
 
             <div v-else class="level-body gateways">
               <!-- PayPal -->
               <article class="gateway" :class="paypalState">
-                <span class="gw-logo paypal"><ion-icon :icon="logoPaypal"/></span>
+                <span class="gw-logo paypal"><ion-icon :icon="logoPaypal" aria-hidden="true"/></span>
                 <div class="gw-info">
                   <b>PayPal</b>
                   <small>{{ paypalCopy }}</small>
@@ -193,35 +186,35 @@
               </article>
 
               <div v-if="paypalRequest?.status === 'rejected' && paypalRequest.review_notes" class="notice notice-warn">
-                <ion-icon :icon="alertCircleOutline"/><div><b>No se aprobó</b><p>{{ paypalRequest.review_notes }}</p></div>
+                <ion-icon :icon="alertCircleOutline" aria-hidden="true"/><div><b>No se aprobó</b><p>{{ paypalRequest.review_notes }}</p></div>
               </div>
 
               <ul v-if="paypalChecks.length && paypalState !== 'live'" class="checks">
                 <li v-for="check in paypalChecks" :key="check.label" :class="{ ok: check.ok }">
-                  <ion-icon :icon="check.ok ? checkmarkCircleOutline : ellipseOutline"/>{{ check.label }}
+                  <ion-icon :icon="check.ok ? checkmarkCircleOutline : ellipseOutline" aria-hidden="true"/>{{ check.label }}
                 </li>
               </ul>
               <p v-if="paypalReasons.length && !paypalChecks.every(c => c.ok)" class="study-muted small">{{ paypalReasons[0] }}</p>
 
               <div class="actions-2">
                 <button v-if="paypalState === 'none' || paypalState === 'rejected'" class="study-button" :disabled="requesting" @click="requestPayPal">
-                  <ion-spinner v-if="requesting" name="crescent"/><ion-icon v-else :icon="logoPaypal"/>{{ paypalState === 'rejected' ? 'Volver a pedir' : 'Pedir PayPal' }}
+                  <ion-spinner v-if="requesting" name="crescent"/><ion-icon v-else :icon="logoPaypal" aria-hidden="true"/>{{ paypalState === 'rejected' ? 'Volver a pedir' : 'Pedir PayPal' }}
                 </button>
                 <template v-else-if="paypalState === 'connect' || paypalState === 'pending'">
                   <button class="study-button" :disabled="connecting" @click="connect">
-                    <ion-spinner v-if="connecting" name="crescent"/><ion-icon v-else :icon="logoPaypal"/>
+                    <ion-spinner v-if="connecting" name="crescent"/><ion-icon v-else :icon="logoPaypal" aria-hidden="true"/>
                     {{ paypalState === 'pending' ? 'Abrir PayPal de nuevo' : 'Conectar con PayPal' }}
                   </button>
                   <button v-if="paypalState === 'pending'" class="study-button secondary-button" :disabled="refreshing" @click="refreshPayPal">
-                    <ion-spinner v-if="refreshing" name="crescent"/><ion-icon v-else :icon="refreshOutline"/>Ya terminé
+                    <ion-spinner v-if="refreshing" name="crescent"/><ion-icon v-else :icon="refreshOutline" aria-hidden="true"/>Ya terminé
                   </button>
                 </template>
               </div>
-              <p v-if="paypalState === 'connect' || paypalState === 'pending'" class="study-muted fine"><ion-icon :icon="lockClosedOutline"/>LaU nunca ve tu contraseña de PayPal.</p>
+              <p v-if="paypalState === 'connect' || paypalState === 'pending'" class="study-muted fine"><ion-icon :icon="lockClosedOutline" aria-hidden="true"/>LaU nunca ve tu contraseña de PayPal.</p>
 
               <!-- Tu pasarela: próximamente -->
               <article class="gateway soon">
-                <span class="gw-logo"><ion-icon :icon="cardOutline"/></span>
+                <span class="gw-logo"><ion-icon :icon="cardOutline" aria-hidden="true"/></span>
                 <div class="gw-info">
                   <b>Tu pasarela de siempre</b>
                   <small>Próximamente. Contanos cuál usás y la priorizamos.</small>
@@ -235,7 +228,7 @@
                 <button class="study-button secondary-button" type="submit" :disabled="requesting || other.name.length < 2">Enviar</button>
               </form>
               <ul v-if="otherRequests.length" class="other-list">
-                <li v-for="g in otherRequests" :key="g.id"><ion-icon :icon="cardOutline"/>{{ g.label }}<span>{{ g.status === 'requested' ? 'Anotada' : g.status_label }}</span></li>
+                <li v-for="g in otherRequests" :key="g.id"><ion-icon :icon="cardOutline" aria-hidden="true"/>{{ g.label }}<span>{{ g.status === 'requested' ? 'Anotada' : g.status_label }}</span></li>
               </ul>
             </div>
           </section>
@@ -252,25 +245,25 @@ import { IonPage, IonContent, IonIcon, IonSpinner, modalController, toastControl
 import { Capacitor } from '@capacitor/core'
 import { Browser } from '@capacitor/browser'
 import {
-  arrowBackOutline, storefrontOutline, addOutline, alertCircleOutline, documentAttachOutline, sendOutline,
+  storefrontOutline, addOutline, alertCircleOutline, documentAttachOutline, sendOutline,
   hourglassOutline, refreshOutline, shieldCheckmarkOutline, eyeOutline, logoPaypal, checkmarkCircleOutline,
   ellipseOutline, lockClosedOutline, checkmarkOutline, documentTextOutline, ribbonOutline, cardOutline,
 } from 'ionicons/icons'
 import AppHeader from '@/components/AppHeader.vue'
+import CabezaMercado from '@/components/marketplace/CabezaMercado.vue'
+import PiezaMercado from '@/components/marketplace/PiezaMercado.vue'
+import { PRODUCT_FORM_CLASS } from '@/utils/productForm'
 import VerifiedBadge from '@/components/marketplace/VerifiedBadge.vue'
 import StoreWizardModal from '@/components/marketplace/StoreWizardModal.vue'
 import merchantService, { FieldErrors } from '@/services/merchantService'
 import { CheckoutError } from '@/services/paypalCheckoutService'
 import { openProductForm } from '@/utils/productForm'
-import { useDarkMode } from '@/utils/useDarkMode'
 import { useStudyScreen } from '@/utils/useStudyScreen'
 import type { MerchantStatus, VerificationDocumentKind } from '@/types/marketplace'
-import '@/theme/study.css'
 import '@/theme/marketplace.css'
 
 const route = useRoute()
 const router = useRouter()
-const { isDarkMode, toggleDarkMode } = useDarkMode()
 
 const status = ref<MerchantStatus | null>(null)
 const loading = ref(true)
@@ -464,7 +457,7 @@ async function refreshPayPal() {
 }
 
 async function openStore(current: null) {
-  const modal = await modalController.create({ component: StoreWizardModal, componentProps: { store: current } })
+  const modal = await modalController.create({ component: StoreWizardModal, cssClass: PRODUCT_FORM_CLASS, componentProps: { store: current } })
   await modal.present()
   const { data } = await modal.onDidDismiss()
   if (data?.saved) await load()
@@ -478,10 +471,6 @@ async function toast(message: string, color?: string) {
   await (await toastController.create({ message, duration: 2600, position: 'top', color })).present()
 }
 
-function back() {
-  if (window.history.length > 1) router.back()
-  else router.push('/tabs/marketplace')
-}
 
 useStudyScreen(load, ['marketplace'])
 
@@ -495,97 +484,97 @@ watch(() => [route.query.paypal, store.value?.paypal_status] as const, ([flag, p
 </script>
 
 <style scoped>
-.intro { margin-top: 6px; font-size: 14px; line-height: 21px; }
-.level { position: relative; display: grid; gap: 14px; padding: 20px; border-radius: 24px; margin-bottom: 14px; transition: border-color .2s ease; }
-.level.done { border-color: color-mix(in srgb, var(--study-green) 55%, var(--study-border)); }
-.level.locked { opacity: .62; }
+.intro { margin-top: 6px; font-size: 0.9375rem; line-height: 1.3; }
+.merchant-page { max-width: 760px; }
+.level { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 20px; border-radius: 28px; margin-bottom: 20px; }
+.level + .level::before { content: ''; position: absolute; left: 45px; top: -26px; width: 6px; height: 30px; background: var(--lau-linea); } .level.done + .level::before { background: var(--lau-util); }
+.level.locked { background: transparent !important; box-shadow: inset 0 0 0 2px var(--lau-linea); } .level.locked .level-num { filter: grayscale(1); opacity: .6; }
 .level-head { display: flex; align-items: center; gap: 12px; }
 .level-head > div { flex: 1; min-width: 0; }
-.level-head h2 { font-size: 18px; line-height: 23px; font-weight: 800; letter-spacing: -.02em; }
-.level-head p { font-size: 13px; line-height: 18px; color: var(--study-muted); }
-.level-num { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; font-weight: 800; font-size: 15px; background: var(--study-track); color: var(--study-muted); }
-.level.done .level-num { background: var(--study-green); color: #fff; }
-.level-state { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
-.level-state.ok { background: var(--study-green-soft); color: var(--study-green-ink); }
-.level-state.wait { background: var(--study-orange-soft); color: var(--study-orange); }
-.level-state.warn { background: var(--study-orange-soft); color: var(--study-orange); }
+.level-head h2 { font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.375rem; letter-spacing: 0; }
+.level-head p { margin: 2px 0 0; font-size: 0.9375rem; line-height: 1.3; color: var(--lau-tinta-2); }
+.level-num { position: relative; z-index: 1; flex: none; width: 62px; margin: -32px 0 -4px -4px; rotate: -6deg; }
+.level-state { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 700; white-space: nowrap; flex-shrink: 0; }
+.level-state.ok { background: var(--lau-util-suave); color: var(--lau-util); }
+.level-state.wait { background: var(--lau-encuesta-suave); color: var(--lau-encuesta-texto); }
+.level-state.warn { background: var(--lau-encuesta-suave); color: var(--lau-encuesta-texto); }
 .level-body { display: grid; gap: 12px; }
-.level-body .study-button { width: auto; padding-inline: 22px; justify-self: start; }
+.level-body .study-button { justify-self: start; } .level-body p { margin: 0; }
 .level-body p ion-icon { vertical-align: -2px; }
-.small { font-size: 12px; line-height: 17px; }
+.small { font-size: 0.875rem; line-height: 1.3; }
 .store-row { display: flex; align-items: center; gap: 12px; }
 .store-row > div { display: grid; gap: 4px; justify-items: start; min-width: 0; }
-.store-logo { width: 52px; height: 52px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; flex-shrink: 0; background: var(--study-purple-soft); color: var(--study-purple); font-size: 22px; }
+.store-logo { width: 52px; height: 52px; border-radius: 16px; overflow: hidden; display: grid; place-items: center; flex-shrink: 0; background: var(--lau-accion-suave); color: var(--lau-accion); font-size: 1.375rem; }
 .store-logo img { width: 100%; height: 100%; object-fit: cover; }
-.tier-chip { padding: 3px 9px; border-radius: 999px; background: var(--study-track); color: var(--study-muted); font-size: 11px; font-weight: 700; }
+.tier-chip { padding: 3px 9px; border-radius: 999px; background: var(--lau-superficie-2); color: var(--lau-tinta-2); font-size: 0.875rem; font-weight: 700; }
 .reqs { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.reqs li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 20px; }
-.reqs ion-icon { color: var(--study-purple); font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+.reqs li { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9375rem; line-height: 1.3; }
+.reqs ion-icon { color: var(--lau-accion); font-size: 1.125rem; flex-shrink: 0; margin-top: 1px; }
 .actions-2 { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; }
 .actions-2 .study-button { flex: 1 1 120px; }
 .level-body ion-spinner { width: 18px; height: 18px; color: currentColor; }
-.mini-summary { display: grid; gap: 6px; margin: 0; font-size: 13px; }
+.mini-summary { display: grid; gap: 6px; margin: 0; font-size: 0.9375rem; }
 .mini-summary div { display: flex; justify-content: space-between; gap: 12px; }
-.mini-summary dt { color: var(--study-muted); }
+.mini-summary dt { color: var(--lau-tinta-2); }
 .mini-summary dd { margin: 0; font-weight: 700; }
 .legal-form { gap: 16px; }
-.notice { display: flex; gap: 12px; padding: 14px; border-radius: 16px; font-size: 13px; line-height: 19px; }
-.notice ion-icon { flex-shrink: 0; font-size: 20px; }
-.notice p { margin-top: 2px; color: var(--study-text); white-space: pre-line; }
-.notice-warn { background: var(--study-orange-soft); }
-.notice-warn ion-icon { color: var(--study-orange); }
+.notice { display: flex; gap: 12px; padding: 14px; border-radius: 16px; font-size: 0.9375rem; line-height: 1.3; }
+.notice ion-icon { flex-shrink: 0; font-size: 1.25rem; }
+.notice p { margin-top: 2px; color: var(--lau-tinta); white-space: pre-line; }
+.notice-warn { background: var(--lau-encuesta-suave); }
+.notice-warn ion-icon { color: var(--lau-encuesta-texto); }
 .type-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; border: 0; padding: 0; margin: 0; }
-.type-picker legend { font-size: 12px; font-weight: 600; color: var(--study-muted); margin-bottom: 6px; }
-.type-picker label { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--study-border); font-size: 13px; font-weight: 600; cursor: pointer; }
-.type-picker label.active { border-color: var(--study-purple); background: var(--study-purple-soft); }
-.type-picker input { accent-color: var(--study-purple); }
+.type-picker legend { font-size: 0.875rem; font-weight: 600; color: var(--lau-tinta-2); margin-bottom: 6px; }
+.type-picker label { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--lau-linea); font-size: 0.9375rem; font-weight: 600; cursor: pointer; }
+.type-picker label.active { border-color: var(--lau-accion); background: var(--lau-accion-suave); }
+.type-picker input { accent-color: var(--lau-accion); }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .span-2 { grid-column: 1 / -1; }
-.field { display: grid; gap: 6px; font-size: 12px; font-weight: 600; color: var(--study-muted); }
+.field { display: grid; gap: 6px; font-size: 0.875rem; font-weight: 600; color: var(--lau-tinta-2); }
 .field small { font-weight: 500; }
-.field input, .field textarea, .field select, .other-form input { width: 100%; border: 1px solid var(--study-border); border-radius: 14px; padding: 12px 14px; background: var(--study-bg); color: var(--study-text); font: inherit; font-size: 15px; font-weight: 500; }
-.field textarea { resize: vertical; line-height: 21px; }
-.field input:focus, .field textarea:focus, .field select:focus, .other-form input:focus { outline: 2px solid var(--study-purple); outline-offset: 1px; }
-.err { color: var(--study-orange); font-size: 12px; font-weight: 600; }
+.field input, .field textarea, .field select, .other-form input { width: 100%; border: 1px solid var(--lau-linea); border-radius: 14px; padding: 12px 14px; background: var(--lau-papel); color: var(--lau-tinta); font: inherit; font-size: 1rem; font-weight: 500; }
+.field textarea { resize: vertical; line-height: 1.3; }
+.field input:focus, .field textarea:focus, .field select:focus, .other-form input:focus { outline: 2px solid var(--lau-accion); outline-offset: 1px; }
+.err { color: var(--lau-encuesta-texto); font-size: 0.875rem; font-weight: 600; }
 .docs { display: grid; gap: 8px; }
-.docs-title { font-size: 12px; font-weight: 700; color: var(--study-muted); }
+.docs-title { font-size: 0.875rem; font-weight: 700; color: var(--lau-tinta-2); }
 .docs-title small { font-weight: 500; }
-.upload { position: relative; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1.5px dashed var(--study-border); cursor: pointer; }
-.upload.filled { border-style: solid; border-color: var(--study-green); }
+.upload { position: relative; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1.5px dashed var(--lau-linea); cursor: pointer; }
+.upload.filled { border-style: solid; border-color: var(--lau-util); }
 .upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.upload > ion-icon { font-size: 24px; color: var(--study-purple); flex-shrink: 0; }
-.upload.filled > ion-icon { color: var(--study-green-ink); }
-.upload span { display: grid; gap: 2px; font-size: 13px; flex: 1; min-width: 0; }
-.upload span small { color: var(--study-muted); line-height: 17px; overflow-wrap: anywhere; }
-.opt-in { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1.5px solid var(--study-border); cursor: pointer; }
+.upload > ion-icon { font-size: 1.5rem; color: var(--lau-accion); flex-shrink: 0; }
+.upload.filled > ion-icon { color: var(--lau-util); }
+.upload span { display: grid; gap: 2px; font-size: 0.9375rem; flex: 1; min-width: 0; }
+.upload span small { color: var(--lau-tinta-2); line-height: 1.3; overflow-wrap: anywhere; }
+.opt-in { display: flex; gap: 12px; align-items: center; padding: 14px; border-radius: 16px; border: 1.5px solid var(--lau-linea); cursor: pointer; }
 .opt-in.checked { border-color: #0070ba; background: color-mix(in srgb, #0070ba 8%, transparent); }
 .opt-in input { width: 18px; height: 18px; accent-color: #0070ba; flex-shrink: 0; }
-.opt-in > ion-icon { font-size: 22px; color: #0070ba; flex-shrink: 0; }
-.opt-in span { display: grid; gap: 2px; font-size: 13px; }
-.opt-in small { color: var(--study-muted); }
-.terms { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 19px; color: var(--study-muted); }
-.terms input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--study-green-ink); flex-shrink: 0; }
+.opt-in > ion-icon { font-size: 1.375rem; color: #0070ba; flex-shrink: 0; }
+.opt-in span { display: grid; gap: 2px; font-size: 0.9375rem; }
+.opt-in small { color: var(--lau-tinta-2); }
+.terms { display: flex; gap: 10px; align-items: flex-start; font-size: 0.9375rem; line-height: 1.3; color: var(--lau-tinta-2); }
+.terms input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--lau-util); flex-shrink: 0; }
 .gateways { gap: 10px; }
-.gateway { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--study-bg); }
-.gateway.live { background: var(--study-green-soft); }
-.gateway.soon { border: 1.5px dashed var(--study-border); background: transparent; }
-.gw-logo { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; font-size: 22px; background: var(--study-track); color: var(--study-muted); }
+.gateway { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 18px; background: var(--lau-papel); }
+.gateway.live { background: var(--lau-util-suave); }
+.gateway.soon { border: 1.5px dashed var(--lau-linea); background: transparent; }
+.gw-logo { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; flex-shrink: 0; font-size: 1.375rem; background: var(--lau-superficie-2); color: var(--lau-tinta-2); }
 .gw-logo.paypal { background: #ffc439; color: #003087; }
 .gw-info { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.gw-info b { font-size: 15px; }
-.gw-info small { font-size: 12px; line-height: 17px; color: var(--study-muted); }
+.gw-info b { font-size: 1rem; }
+.gw-info small { font-size: 0.875rem; line-height: 1.3; color: var(--lau-tinta-2); }
 .other-form { display: grid; gap: 8px; }
 .other-form .study-button { width: auto; justify-self: start; padding-inline: 20px; }
 .other-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
-.other-list li { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-.other-list span { margin-left: auto; font-size: 11px; color: var(--study-muted); font-weight: 600; }
+.other-list li { display: flex; align-items: center; gap: 8px; font-size: 0.9375rem; font-weight: 600; }
+.other-list span { margin-left: auto; font-size: 0.875rem; color: var(--lau-tinta-2); font-weight: 600; }
 .checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
-.checks li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--study-muted); }
-.checks li.ok { color: var(--study-green-ink); font-weight: 600; }
-.fine { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; }
+.checks li { display: flex; align-items: center; gap: 8px; font-size: 0.9375rem; color: var(--lau-tinta-2); }
+.checks li.ok { color: var(--lau-util); font-weight: 600; }
+.fine { display: flex; gap: 6px; align-items: flex-start; font-size: 0.875rem; }
 .fine ion-icon { flex-shrink: 0; margin-top: 2px; }
 .merchant-skeleton { display: grid; gap: 12px; }
-.merchant-skeleton i { display: block; height: 120px; border-radius: 24px; background: var(--study-track); }
+.merchant-skeleton i { display: block; height: 120px; border-radius: 24px; background: var(--lau-superficie-2); }
 @media (max-width: 520px) {
   .grid-2, .type-picker { grid-template-columns: 1fr; }
 }

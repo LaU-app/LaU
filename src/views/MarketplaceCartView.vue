@@ -1,106 +1,78 @@
 <template>
-  <ion-page class="study-ui market-ui">
-    <AppHeader :isDarkMode="isDarkMode" :isAuthenticated="true" @toggleDarkMode="toggleDarkMode"/>
+  <ion-page class="market-ui">
+    <AppHeader />
     <ion-content>
-      <main class="study-shell study-body">
-        <div class="detail-toolbar">
-          <button class="study-icon-button" aria-label="Volver" @click="router.back()"><ion-icon :icon="arrowBackOutline"/></button>
-          <div><button v-if="!cart.isEmpty.value" class="study-icon-button" aria-label="Vaciar carrito" @click="confirmClear"><ion-icon :icon="trashOutline"/></button></div>
-        </div>
+      <main class="mercado canasta">
+        <CabezaMercado :titulo="cart.isEmpty.value ? 'Tu canasta' : `${cuantos(cart.count.value, 'cosa', 'cosas')} en tu canasta`" :texto="cart.isEmpty.value ? '' : 'Todavía no están apartadas: revisá y confirmá.'" :pieza="cart.isEmpty.value ? '' : 'canasta'" volver />
 
-        <div class="market-welcome">
-          <h1>{{ cart.isEmpty.value ? 'Todavía está vacío' : `${cart.count.value} artículo${cart.count.value === 1 ? '' : 's'}` }}</h1>
-        </div>
-
-        <div v-if="cart.isEmpty.value" class="study-empty">
-          <span class="study-symbol tone-blue"><ion-icon :icon="cartOutline"/></span>
-          <h2>Nada apartado todavía</h2>
-          <p>Cuando encuentres algo que te sirva, agregalo aquí.</p>
-          <button class="study-link" @click="router.push('/tabs/marketplace')">Seguir explorando</button>
-        </div>
-
-        <template v-else>
-          <p v-if="cart.busy.value" class="study-notice" role="status">Revisando precios y stock…</p>
-          <div v-for="issue in cart.issues" :key="issue.product_id + issue.type" class="cart-issue">
-            <ion-icon :icon="alertCircleOutline"/>{{ issue.message }}
-          </div>
-
-          <!-- Agrupado por vendedor: las tiendas con PayPal se pagan en línea; el resto se aparta. -->
-          <section v-for="group in cart.bySeller.value" :key="group.seller_id" class="cart-group" :class="{ 'is-paypal': group.accepts_paypal }">
-            <div class="cart-group-head">
-              <span v-if="group.store_logo_url" class="group-logo"><img :src="group.store_logo_url" alt=""/></span>
-              <ion-icon v-else :icon="group.store_id ? storefrontOutline : personOutline"/>
-              <span class="group-name">{{ group.seller_name }}</span>
-              <span class="pay-chip" :class="group.accepts_paypal ? 'chip-paypal' : 'chip-person'">
-                <ion-icon :icon="group.accepts_paypal ? logoPaypal : handLeftOutline"/>{{ group.accepts_paypal ? 'PayPal' : 'Pagás al recibir' }}
-              </span>
-            </div>
-            <TransitionGroup name="study-view">
-              <article v-for="item in group.items" :key="item.product_id" class="cart-row study-card">
-                <div class="cart-thumb">
-                  <img v-if="item.image_url" :src="item.image_url" :alt="item.name" @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')"/>
-                  <span v-else><ion-icon :icon="imageOutline"/></span>
-                </div>
-                <div class="cart-info">
-                  <b>{{ item.name }}</b>
-                  <span v-if="item.delivery_point" class="product-meta"><ion-icon :icon="locationOutline"/>{{ item.delivery_point }}</span>
-                  <div class="cart-line">
-                    <b>${{ (item.price * item.quantity).toFixed(2) }}</b>
-                    <span class="stepper">
-                      <button :aria-label="`Quitar una unidad de ${item.name}`" @click="cart.decrement(item.product_id)">−</button>
-                      <output>{{ item.quantity }}</output>
-                      <button :disabled="item.quantity >= item.stock" :aria-label="`Agregar una unidad de ${item.name}`" @click="cart.increment(item.product_id)">+</button>
-                    </span>
-                    <button class="cart-remove" :aria-label="`Quitar ${item.name}`" @click="cart.remove(item.product_id)"><ion-icon :icon="closeOutline"/></button>
-                  </div>
-                </div>
-              </article>
-            </TransitionGroup>
-            <button v-if="group.accepts_paypal" class="paypal-group-btn" :disabled="cart.busy.value || confirming" @click="payGroup(group)">
-              <ion-icon :icon="logoPaypal"/>
-              <span>Pagar ${{ group.subtotal.toFixed(2) }} con PayPal</span>
-            </button>
-          </section>
-
-          <div v-if="reserveGroups.length" class="task-field study-card">
-            <span>PUNTO DE ENCUENTRO</span>
-            <input v-model="meetingPoint" maxlength="160" placeholder="¿Dónde se ven?" :disabled="confirming"/>
-            <div class="quick-chips">
-              <button v-for="place in quickPlaces" :key="place" type="button" :class="{selected:meetingPoint===place}" @click="meetingPoint = meetingPoint === place ? '' : place">{{ place }}</button>
-            </div>
-          </div>
-
-          <template v-if="reserveGroups.length">
-            <label class="task-field study-card">
-              <span>NOTA PARA EL VENDEDOR <small>Opcional</small></span>
-              <textarea v-model="note" rows="2" maxlength="500" placeholder="Ej. Paso por la biblioteca a las 3." :disabled="confirming"/>
-            </label>
-
-            <div class="cart-summary study-card">
-              <dl>
-                <div v-if="paypalGroups.length"><dt>Con PayPal (arriba)</dt><dd>${{ paypalTotal.toFixed(2) }}</dd></div>
-                <div><dt>Apartados a crear</dt><dd>{{ reserveGroups.length }}</dd></div>
-                <div class="cart-total"><dt>Pagás al recibir</dt><dd>${{ reserveTotal.toFixed(2) }}</dd></div>
-              </dl>
-            </div>
-          </template>
-
-          <p v-if="error" class="study-error" role="alert">{{ error }}</p>
-
-          <template v-if="reserveGroups.length">
-            <button class="study-button" :disabled="confirming || cart.busy.value" @click="confirm">
-              <ion-icon v-if="!confirming" :icon="checkmarkCircleOutline"/>{{ confirming ? 'Apartando…' : paypalGroups.length ? 'Apartar el resto' : 'Apartar' }}
-            </button>
-            <p class="cart-legend"><ion-icon :icon="informationCircleOutline"/>Lo apartado no se cobra aquí: coordinás la entrega con cada vendedor por el chat de LaU.</p>
-          </template>
-          <p v-else class="cart-legend"><ion-icon :icon="lockClosedOutline"/>Pagás en PayPal. LaU valida precio y comercio antes de cobrar.</p>
+        <template v-if="cart.isEmpty.value">
+          <VacioMercado pieza="canasta" titulo="Canasta vacía, billetera tranquila" texto="Lo que agregués espera acá, agrupado por quien lo vende." accion="Ir al mercadito" @accion="router.push('/tabs/marketplace')" />
+          <TiraProductos titulo="Volvé a mirarlos" :productos="vistos" />
         </template>
+
+        <div v-else class="canasta__dos">
+          <div class="canasta__cosas">
+            <p v-if="cart.busy.value" class="solo-lector" role="status">Revisando precios y existencias</p>
+            <TransitionGroup name="aviso">
+              <p v-for="issue in cart.issues" :key="issue.product_id + issue.type" class="canasta__aviso" role="status"><ion-icon :icon="alertCircle" aria-hidden="true" /><span>{{ issue.message }}</span><button v-if="issue.type === 'gone'" type="button" class="lau-boton lau-boton--texto" @click="cart.remove(issue.product_id)">Quitar</button></p>
+            </TransitionGroup>
+
+            <!-- Una bolsa por persona: las tiendas con PayPal se pagan en línea; el resto se aparta -->
+            <section v-for="group in cart.bySeller.value" :key="group.seller_id" class="bolsa" :aria-label="`De ${group.seller_name}`">
+              <header>
+                <img v-if="group.store_logo_url" :src="group.store_logo_url" alt="" width="36" height="36" /><PiezaMercado v-else id="bolsa" />
+                <h2>{{ group.seller_name }}</h2>
+                <span class="bolsa__pago" :class="{ 'es-paypal': group.accepts_paypal }"><ion-icon v-if="group.accepts_paypal" :icon="logoPaypal" aria-hidden="true" />{{ group.accepts_paypal ? 'PayPal' : 'Pagás al recibir' }}</span>
+              </header>
+              <TransitionGroup name="cosa" tag="ul">
+                <li v-for="item in group.items" :key="item.product_id" class="cosa">
+                  <router-link :to="`/tabs/marketplace/product/${item.product_id}`" class="cosa__foto" tabindex="-1" aria-hidden="true"><PiezaMercado id="caja" /><img v-if="item.image_url" :src="item.image_url" alt="" @error="(e) => ((e.target as HTMLImageElement).style.display = 'none')" /></router-link>
+                  <div>
+                    <router-link :to="`/tabs/marketplace/product/${item.product_id}`" class="cosa__nombre">{{ item.name }}</router-link>
+                    <div class="cosa__pie">
+                      <strong><NumeroVivo :valor="dinero(item.price * item.quantity)" /></strong>
+                      <span class="paso" role="group" :aria-label="`Cantidad de ${item.name}`">
+                        <button type="button" :aria-label="item.quantity > 1 ? `Quitar una unidad de ${item.name}` : `Sacar ${item.name} de la canasta`" @click="cart.decrement(item.product_id)"><ion-icon :icon="item.quantity > 1 ? remove : trashOutline" aria-hidden="true" /></button>
+                        <output><NumeroVivo :valor="item.quantity" /></output>
+                        <button type="button" :disabled="item.quantity >= item.stock" :aria-label="`Agregar una unidad de ${item.name}`" @click="cart.increment(item.product_id)"><ion-icon :icon="add" aria-hidden="true" /></button>
+                      </span>
+                    </div>
+                    <small v-if="item.quantity >= item.stock" class="cosa__tope">{{ item.stock === 1 ? 'Es la única que hay' : `Son las ${item.stock} que hay` }}</small>
+                  </div>
+                </li>
+              </TransitionGroup>
+              <button v-if="group.accepts_paypal" type="button" class="lau-boton bolsa__pagar" :disabled="cart.busy.value || confirming" @click="payGroup(group)"><ion-icon :icon="logoPaypal" aria-hidden="true" />Pagar {{ dinero(group.subtotal) }} con PayPal</button>
+            </section>
+            <button type="button" class="lau-boton lau-boton--texto canasta__vaciar" @click="confirmClear">Vaciar la canasta</button>
+          </div>
+
+          <div class="canasta__cierre">
+            <section v-if="reserveGroups.length" class="canasta__plan">
+              <CuandoYDonde v-model:lugar="meetingPoint" v-model:hora="meetingAt" :sugeridos="puntos" :ocupado="confirming" />
+              <label class="canasta__nota"><span>Un mensaje, si querés</span><textarea v-model="note" class="lau-entrada" rows="2" maxlength="500" placeholder="Ando con mochila verde" :disabled="confirming" /></label>
+            </section>
+
+            <ReciboMercado class="canasta__recibo">
+              <dl>
+                <div v-for="g in cart.bySeller.value" :key="g.seller_id"><dt>{{ g.seller_name }}</dt><dd>{{ dinero(g.subtotal) }}</dd></div>
+                <div v-if="paypalGroups.length && reserveGroups.length" class="es-corte"><dt>Con PayPal, arriba</dt><dd>{{ dinero(paypalTotal) }}</dd></div>
+                <div class="es-total"><dt>{{ reserveGroups.length ? 'Pagás al recibir' : 'Con PayPal' }}</dt><dd><NumeroVivo :valor="dinero(reserveGroups.length ? reserveTotal : paypalTotal)" /></dd></div>
+              </dl>
+            </ReciboMercado>
+
+            <p v-if="error" class="lau-error" role="alert">{{ error }}</p>
+            <template v-if="reserveGroups.length">
+              <button ref="botonApartar" type="button" class="lau-boton lau-boton--primario lau-boton--ancho canasta__apartar" :disabled="confirming || cart.busy.value || horaPasada" @click="confirm">{{ confirming ? 'Apartando…' : paypalGroups.length ? 'Apartar el resto' : reserveGroups.length > 1 ? `Hacer ${reserveGroups.length} apartados` : 'Apartar' }}</button>
+              <p class="canasta__letra">Acá no se cobra nada. Se ven en el campus y pagás cuando lo tenés en la mano.</p>
+            </template>
+            <p v-else class="canasta__letra">Pagás en PayPal. LaU revisa el precio y la tienda antes de cobrar.</p>
+          </div>
+        </div>
       </main>
     </ion-content>
 
     <ion-modal :is-open="!!payingGroup" :initial-breakpoint="1" :breakpoints="[0, 1]" @didDismiss="closePayment">
-      <PayPalCheckoutSheet v-if="payingGroup" :items="payingLines"
-        @close="closePayment" @paid="onPaid" @orders="goToOrders"/>
+      <PayPalCheckoutSheet v-if="payingGroup" :items="payingLines" @close="closePayment" @paid="onPaid" @orders="goToOrders" />
     </ion-modal>
   </ion-page>
 </template>
@@ -108,36 +80,43 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { IonPage, IonContent, IonIcon, IonModal, alertController, toastController } from '@ionic/vue'
-import {
-  arrowBackOutline, trashOutline, cartOutline, imageOutline, locationOutline, closeOutline,
-  alertCircleOutline, personOutline, checkmarkCircleOutline, informationCircleOutline,
-  storefrontOutline, logoPaypal, handLeftOutline, lockClosedOutline,
-} from 'ionicons/icons'
+import { IonContent, IonIcon, IonModal, IonPage, alertController, onIonViewWillEnter } from '@ionic/vue'
+import { add, alertCircle, logoPaypal, remove, trashOutline } from 'ionicons/icons'
 import AppHeader from '@/components/AppHeader.vue'
+import NumeroVivo from '@/components/lau/NumeroVivo.vue'
+import CabezaMercado from '@/components/marketplace/CabezaMercado.vue'
+import CuandoYDonde from '@/components/marketplace/CuandoYDonde.vue'
 import PayPalCheckoutSheet from '@/components/marketplace/PayPalCheckoutSheet.vue'
+import PiezaMercado from '@/components/marketplace/PiezaMercado.vue'
+import ReciboMercado from '@/components/marketplace/ReciboMercado.vue'
+import TiraProductos from '@/components/marketplace/TiraProductos.vue'
+import VacioMercado from '@/components/marketplace/VacioMercado.vue'
 import marketplaceService, { marketplaceError } from '@/services/marketplaceService'
-import { useDarkMode } from '@/utils/useDarkMode'
-import { cart, type CartGroup } from '@/utils/useCart'
 import type { PayPalCapture } from '@/services/paypalCheckoutService'
-import '@/theme/study.css'
+import { cuantos, dinero } from '@/utils/mercado/textos'
+import { leerVistos, vistos } from '@/utils/mercado/vistos'
+import { estallar } from '@/utils/particulas'
+import { avisar } from '@/utils/useAvisos'
+import { cart, type CartGroup } from '@/utils/useCart'
 import '@/theme/marketplace.css'
 
 const router = useRouter()
-const { isDarkMode, toggleDarkMode } = useDarkMode()
 
 const meetingPoint = ref('')
+const meetingAt = ref('')
 const note = ref('')
 const confirming = ref(false)
 const error = ref('')
-
-const quickPlaces = ['Biblioteca Central', 'Cafetería', 'Entrada principal', 'Edificio de Ingeniería']
+const botonApartar = ref<HTMLElement | null>(null)
+const horaPasada = computed(() => Boolean(meetingAt.value) && new Date(meetingAt.value).getTime() <= Date.now())
 
 // Tiendas que cobran con PayPal: un pago por tienda. El resto se aparta (se paga al recibir).
 const paypalGroups = computed(() => cart.bySeller.value.filter(group => group.accepts_paypal))
 const reserveGroups = computed(() => cart.bySeller.value.filter(group => !group.accepts_paypal))
 const paypalTotal = computed(() => paypalGroups.value.reduce((total, group) => total + group.subtotal, 0))
 const reserveTotal = computed(() => reserveGroups.value.reduce((total, group) => total + group.subtotal, 0))
+// Primero, donde ya dijo que entrega quien vende
+const puntos = computed(() => reserveGroups.value.flatMap(group => group.items.map(item => item.delivery_point)))
 
 const payingGroup = ref<CartGroup | null>(null)
 const payingLines = computed(() => payingGroup.value?.items.map(item => ({ product_id: item.product_id, quantity: item.quantity })) ?? [])
@@ -168,25 +147,36 @@ async function onPaid(_capture: PayPalCapture) {
 
 function closePayment() {
   payingGroup.value = null
-  if (paidGroup && cart.isEmpty.value) router.replace('/marketplace/orders')
+  if (paidGroup && cart.isEmpty.value) router.replace('/tabs/marketplace/orders')
 }
 
 function goToOrders() {
   payingGroup.value = null
-  router.replace('/marketplace/orders')
+  router.replace('/tabs/marketplace/orders')
 }
 
 async function confirmClear() {
   const alert = await alertController.create({
-    header: '¿Vaciar el carrito?',
-    message: 'Se quitarán todos los artículos.',
+    header: '¿Vaciar la canasta?',
+    message: 'Sale todo lo que agregaste.',
     buttons: [{ text: 'Conservar', role: 'cancel' }, { text: 'Vaciar', role: 'destructive', handler: () => { void cart.clear() } }],
   })
   await alert.present()
 }
 
+/*
+ * El identificador del intento se conserva mientras no cambie lo que se aparta: si la red se cae después de que el
+ * servidor lo recibió, tocar de nuevo devuelve los mismos apartados en vez de crear otros.
+ */
+let intento = { firma: '', uuid: '' }
+function uuidDe(datos: unknown): string {
+  const firma = JSON.stringify(datos)
+  if (intento.firma !== firma) intento = { firma, uuid: crypto.randomUUID() }
+  return intento.uuid
+}
+
 async function confirm() {
-  if (confirming.value) return
+  if (confirming.value || horaPasada.value) return
   confirming.value = true
   error.value = ''
 
@@ -194,27 +184,28 @@ async function confirm() {
     // Última revalidación antes de mandar: si algo cambió, se avisa y no se aparta.
     const issues = await cart.revalidate()
     if (issues?.length) {
-      error.value = 'Revisá los avisos de arriba antes de apartar.'
+      error.value = 'Algo cambió desde que lo agregaste. Mirá los avisos y confirmá de nuevo.'
       return
     }
 
     // Solo se apartan los productos de vendedores sin PayPal; los de PayPal se pagan arriba.
     const reserved = reserveGroups.value.flatMap(group => group.items)
     if (!reserved.length) return
-    const orders = await marketplaceService.createOrders({
-      uuid_cliente: crypto.randomUUID(),
+    const datos = {
       items: reserved.map(item => ({ product_id: item.product_id, quantity: item.quantity })),
       meeting_point: meetingPoint.value.trim() || null,
+      meeting_at: meetingAt.value ? new Date(meetingAt.value).toISOString() : null,
       note: note.value.trim() || null,
-    })
+    }
+    const orders = await marketplaceService.createOrders({ uuid_cliente: uuidDe(datos), ...datos })
 
+    estallar(botonApartar.value, { stickers: ['estrella', 'corazon', 'rayo'] as never[], cantidad: 26 })
+    intento = { firma: '', uuid: '' }
     for (const item of reserved) await cart.remove(item.product_id)
-    await (await toastController.create({
-      message: orders.length > 1 ? `Listo: ${orders.length} apartados creados.` : 'Listo. Coordiná la entrega con el vendedor.',
-      duration: 2600, position: 'top',
-    })).present()
-    // Si quedan tiendas con PayPal por pagar, el estudiante se queda en el carrito.
-    if (cart.isEmpty.value) router.replace('/marketplace/orders')
+    meetingPoint.value = meetingAt.value = note.value = ''
+    avisar(orders.length > 1 ? `Listo: ${orders.length} apartados. Coordiná con cada quien por el chat.` : 'Apartado. Coordiná la entrega por el chat.')
+    // Si quedan tiendas con PayPal por pagar, la persona se queda en el carrito.
+    if (cart.isEmpty.value) router.replace('/tabs/marketplace/orders')
   } catch (e) {
     error.value = marketplaceError(e, 'No pudimos completar el apartado.')
     await cart.revalidate()
@@ -223,28 +214,36 @@ async function confirm() {
   }
 }
 
-onMounted(async () => {
-  await cart.initialize()
-  await cart.revalidate()
-})
+onMounted(() => cart.initialize())
+onIonViewWillEnter(async () => { leerVistos(); await cart.initialize(); await cart.revalidate() })
 </script>
 
 <style scoped>
-.cart-legend { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 11px; line-height: 16px; color: var(--study-muted); }
-.cart-legend ion-icon { font-size: 16px; flex-shrink: 0; }
-.cart-group-head { display: flex; align-items: center; gap: 8px; }
-.group-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.group-logo { width: 22px; height: 22px; border-radius: 7px; overflow: hidden; flex-shrink: 0; background: var(--study-track); }
-.group-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pay-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; white-space: nowrap; }
-.pay-chip ion-icon { font-size: 13px; }
-.chip-paypal { background: #ffc43922; color: #1b4b9b; }
-.chip-person { background: var(--study-track); color: var(--study-muted); }
-:global(.dark) .chip-paypal { background: #ffc4391f; color: #ffd36b; }
-/* Botón de pago de la tienda: mismos colores que el botón dorado de PayPal. */
-.paypal-group-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 4px; border: 0; border-radius: 999px; background: #ffc439; color: #111; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
-.paypal-group-btn ion-icon { font-size: 20px; color: #003087; }
-.paypal-group-btn:active { transform: scale(.98); }
-.paypal-group-btn:hover { filter: brightness(.97); }
-.paypal-group-btn:disabled { opacity: .6; cursor: default; }
+.canasta__cosas, .canasta__cierre { display: grid; gap: 16px; min-width: 0; align-content: start; }
+.canasta__cierre { margin-top: 22px; }
+.canasta__aviso { display: flex; align-items: center; gap: 10px; margin: 0; padding: 10px 14px; border-radius: 18px; background: var(--lau-encuesta-suave); color: var(--lau-encuesta-texto); font-weight: 600; line-height: 1.3; } .canasta__aviso ion-icon { flex: none; font-size: 1.375rem; } .canasta__aviso span { flex: 1; }
+.bolsa { padding: 14px; border-radius: 28px; background: var(--lau-superficie); }
+.bolsa header { display: flex; align-items: center; gap: 10px; min-height: 40px; margin-bottom: 6px; }
+.bolsa header img { border-radius: 11px; object-fit: cover; } .bolsa header .pieza-mercado { flex: none; width: 36px; }
+.bolsa h2 { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 1.125rem; }
+.bolsa__pago { display: inline-flex; align-items: center; gap: 5px; flex: none; color: var(--lau-tinta-2); font-size: 0.875rem; } .bolsa__pago.es-paypal { padding: 3px 10px; border-radius: 999px; background: #ffd23f; color: #172033; font-weight: 650; }
+.bolsa ul { position: relative; margin: 0; padding: 0; list-style: none; }
+.bolsa__pagar { width: 100%; min-height: 50px; margin-top: 8px; background: #ffd23f !important; color: #172033; }
+.cosa { display: flex; gap: 14px; padding: 10px 0; } .cosa + .cosa { border-top: 1px solid var(--lau-linea); } .cosa > div { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.cosa__foto { position: relative; display: grid; place-items: center; flex: none; width: 88px; height: 88px; border-radius: 18px; background: var(--lau-superficie-2); overflow: hidden; } .cosa__foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .cosa__foto .pieza-mercado { width: 60%; }
+.cosa__nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: inherit; font-weight: 600; line-height: 1.28; text-decoration: none; overflow-wrap: anywhere; }
+.cosa__pie { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; } .cosa__pie strong { font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.1875rem; }
+.cosa__tope { color: var(--lau-tinta-2); font-size: 0.875rem; text-align: right; }
+.paso { display: inline-flex; align-items: center; border-radius: 999px; background: var(--lau-superficie-2); } .paso button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--lau-tinta); font-size: 1.25rem; cursor: pointer; transition: transform var(--lau-t-toque) var(--lau-curva); } .paso button:active { transform: scale(0.8); } .paso button:disabled { opacity: 0.35; cursor: default; }
+.paso output { min-width: 22px; font-weight: 700; text-align: center; }
+.cosa-leave-active { position: absolute; width: 100%; transition: transform 300ms var(--lau-desliza), opacity 200ms ease; } .cosa-leave-to { transform: translateX(60px) rotate(4deg); opacity: 0; } .cosa-move { transition: transform 360ms var(--lau-asiento); }
+.aviso-enter-active { transition: transform 400ms var(--lau-asiento), opacity 160ms ease; } .aviso-enter-from { transform: translateY(-20px) scale(0.94); opacity: 0; }
+.canasta__vaciar { justify-self: start; color: var(--lau-tinta-2); }
+.canasta__plan { display: grid; gap: 16px; padding: 18px; border-radius: 28px; background: var(--lau-superficie); }
+.canasta__nota span { display: block; margin-bottom: 6px; font-family: var(--lau-titular); font-weight: 650; font-size: 1.0625rem; } .canasta__nota textarea { resize: none; }
+.canasta__recibo { rotate: -1deg; } .canasta__recibo dl { display: grid; gap: 8px; margin: 0; } .canasta__recibo dl div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; } .canasta__recibo dt { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } .canasta__recibo dd { flex: none; margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.canasta__recibo .es-corte, .canasta__recibo .es-total { padding-top: 10px; border-top: 2px dashed #b9b2a2; } .canasta__recibo .es-total { font-weight: 650; } .canasta__recibo .es-total dd { font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.875rem; line-height: 1; }
+.canasta__apartar { min-height: 56px; font-size: 1.125rem; } .canasta__letra { margin: 0; color: var(--lau-tinta-2); font-size: 0.9375rem; line-height: 1.4; text-align: center; }
+@media (min-width: 1100px) { .canasta__dos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 32px; align-items: start; } .canasta__cierre { position: sticky; top: 20px; margin-top: 0; } .bolsa { padding: 20px; } .cosa__foto { width: 104px; height: 104px; } }
+@media (min-width: 768px) and (max-width: 1099px) { .mercado.canasta { max-width: 720px; } }
 </style>

@@ -1,6 +1,7 @@
+import { compartirPeticion } from '@/utils/compartirPeticion'
 import { api } from './api'
 import type {
-    Order, Paginated, Product, ProductCategory, Store, StoreDashboard,
+    Order, OwnProduct, Paginated, Product, ProductCategory, ProductFacets, Store, StoreDashboard, StoreStats,
 } from '@/types/marketplace'
 
 // El backend envuelve todo en {success, data}. Aquí se devuelve ya desenvuelto,
@@ -17,11 +18,17 @@ export interface ProductFilters {
     universidad_id?: number
     min_price?: number
     max_price?: number
+    /** Uno o varios estados separados por coma */
+    condition?: string
     only_available?: boolean
     sort_by?: 'created_at' | 'price'
     sort_order?: 'asc' | 'desc'
     page?: number
 }
+
+const clean = (filters: ProductFilters) => Object.fromEntries(
+    Object.entries(filters).filter(([, value]) => value !== undefined && value !== '' && value !== null)
+)
 
 export const marketplaceService = {
     // ---- Catálogo (público) ----
@@ -30,18 +37,40 @@ export const marketplaceService = {
     },
 
     async products(filters: ProductFilters = {}): Promise<Paginated<Product>> {
-        const params = Object.fromEntries(
-            Object.entries(filters).filter(([, value]) => value !== undefined && value !== '' && value !== null)
-        )
-        return unwrap(await api.get('/marketplace/products', { params }))
+        const params = clean(filters)
+        return compartirPeticion(`productos:${JSON.stringify(params)}`, async () => unwrap(await api.get('/marketplace/products', { params })), 400)
     },
 
     async product(id: number): Promise<Product> {
         return unwrap(await api.get(`/marketplace/products/${id}`))
     },
 
-    async store(slug: string): Promise<{ store: Store; products: Paginated<Product> }> {
-        return unwrap(await api.get(`/marketplace/stores/${slug}`))
+    /** Cuántos hay por estado, categoría, campus y tramo de precio con los filtros puestos. */
+    async facets(filters: ProductFilters = {}): Promise<ProductFacets> {
+        return unwrap(await api.get('/marketplace/products/facets', { params: clean({ ...filters, page: undefined }) }))
+    },
+
+    async related(id: number): Promise<{ from_seller: Product[]; similar: Product[] }> {
+        return unwrap(await api.get(`/marketplace/products/${id}/related`))
+    },
+
+    async store(slug: string, page = 1): Promise<{ store: Store; products: Paginated<Product>; stats?: StoreStats }> {
+        return unwrap(await api.get(`/marketplace/stores/${slug}`, { params: { page } }))
+    },
+
+    // ---- Favoritos (en la cuenta) ----
+    async favorites(page = 1): Promise<Paginated<Product>> {
+        return unwrap(await api.get('/marketplace/my/favorites', { params: { page } }))
+    },
+
+    async favoriteIds(): Promise<number[]> {
+        const ids = unwrap<unknown>(await api.get('/marketplace/my/favorites/ids'))
+        return Array.isArray(ids) ? ids.map(Number).filter(Boolean) : []
+    },
+
+    async setFavorite(id: number, favorite: boolean): Promise<{ is_favorite: boolean; favorites_count: number }> {
+        const url = `/marketplace/products/${id}/favorite`
+        return unwrap(favorite ? await api.put(url) : await api.delete(url))
     },
 
     // ---- Publicar ----
@@ -71,7 +100,7 @@ export const marketplaceService = {
         await api.delete(`/marketplace/products/${id}`)
     },
 
-    async myProducts(page = 1, status?: 'active' | 'paused'): Promise<Paginated<Product>> {
+    async myProducts(page = 1, status?: 'active' | 'paused'): Promise<Paginated<OwnProduct>> {
         return unwrap(await api.get('/marketplace/my/products', { params: { page, status } }))
     },
 
@@ -80,6 +109,7 @@ export const marketplaceService = {
         uuid_cliente: string
         items: { product_id: number; quantity: number }[]
         meeting_point?: string | null
+        meeting_at?: string | null
         note?: string | null
     }): Promise<Order[]> {
         return unwrap(await api.post('/marketplace/orders', payload))
@@ -95,6 +125,11 @@ export const marketplaceService = {
 
     async order(id: number): Promise<Order> {
         return unwrap(await api.get(`/marketplace/orders/${id}`))
+    },
+
+    /** Punto y hora del encuentro: lo puede proponer cualquiera de las dos partes. */
+    async updateMeeting(id: number, payload: { meeting_point?: string | null; meeting_at?: string | null }): Promise<Order> {
+        return unwrap(await api.patch(`/marketplace/orders/${id}`, payload))
     },
 
     async deliverOrder(id: number): Promise<Order> {

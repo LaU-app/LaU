@@ -38,7 +38,7 @@ type Camera2D = { center: LatLng; zoom: number; tilt: number; heading: number }
 // Vista inicial: todo El Salvador, inclinado (el centro va un poco al sur porque la cámara mira al norte).
 const SV_BOUNDS = { north: 14.46, south: 13.14, west: -90.14, east: -87.68 }
 const SV_OVERVIEW = { lat: 13.62, lng: -88.92 }
-const FALLBACK_COLOR = '#7b32d9'
+const FALLBACK_COLOR = '#3261d9'
 const ME_COLOR = '#2853e0'
 
 const host = ref<HTMLDivElement | null>(null)
@@ -593,24 +593,24 @@ defineExpose({ flyTo, flyToPoint })
 </script>
 
 <style scoped>
-.campus-map3d { position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; background: var(--study-track, #efede7); }
+.campus-map3d { position: relative; width: 100%; height: 100%; min-height: 200px; overflow: hidden; background: var(--lau-superficie-2); }
 .campus-map3d-host { position: absolute; inset: 0; }
-.campus-map3d-veil { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: linear-gradient(160deg, var(--study-purple-soft, rgba(123,50,217,.08)), var(--study-blue-soft, rgba(40,83,224,.08))); }
-.campus-map3d-veil span { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--study-border, rgba(20,20,22,.08)); border-top-color: var(--study-purple, #7b32d9); animation: cm-spin .9s linear infinite; }
-.campus-map3d-off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--study-muted, #6e6d7a); font-size: 13px; font-weight: 600; }
-.campus-map3d-off ion-icon { font-size: 26px; color: var(--study-faint, #9e9ea7); }
+.campus-map3d-veil { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; background: linear-gradient(160deg, var(--lau-accion-suave), var(--lau-accion-suave)); }
+.campus-map3d-veil span { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--lau-linea); border-top-color: var(--lau-accion); animation: cm-spin .9s linear infinite; }
+.campus-map3d-off { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: var(--lau-tinta-2); font-size: 0.9375rem; font-weight: 600; }
+.campus-map3d-off ion-icon { font-size: 1.625rem; color: var(--lau-tinta-3); }
 
 /* Contenido de los marcadores 2D (lo crea el SDK dentro del mapa). */
-.campus-map3d :deep(.cm-pin) { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 8px; margin-bottom: 6px; border-radius: 999px; border: 1px solid var(--study-border, rgba(20,20,22,.08)); background: var(--study-surface, #fff); color: var(--study-text, #141416); box-shadow: 0 6px 16px -6px rgba(20,20,22,.45); font: 700 12px/16px 'Study Jakarta', system-ui, sans-serif; white-space: nowrap; cursor: pointer; transform-origin: 50% 100%; transition: transform .2s ease, background-color .2s ease, color .2s ease; }
-.campus-map3d :deep(.cm-pin)::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; background: inherit; border-right: 1px solid var(--study-border, rgba(20,20,22,.08)); border-bottom: 1px solid var(--study-border, rgba(20,20,22,.08)); transform: translateX(-50%) rotate(45deg); }
+.campus-map3d :deep(.cm-pin) { position: relative; display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px 6px 8px; margin-bottom: 6px; border-radius: 999px; border: 1px solid var(--lau-linea); background: var(--lau-superficie); color: var(--lau-tinta); box-shadow: 0 6px 16px -6px rgba(20,20,22,.45); font: 700 12px/16px 'Atkinson LaU', system-ui, sans-serif; white-space: nowrap; cursor: pointer; transform-origin: 50% 100%; transition: transform .2s ease, background-color .2s ease, color .2s ease; }
+.campus-map3d :deep(.cm-pin)::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 9px; height: 9px; background: inherit; border-right: 1px solid var(--lau-linea); border-bottom: 1px solid var(--lau-linea); transform: translateX(-50%) rotate(45deg); }
 .campus-map3d :deep(.cm-pin i) { width: 10px; height: 10px; flex-shrink: 0; border-radius: 50%; box-shadow: 0 0 0 2px rgba(255,255,255,.9); }
-.campus-map3d :deep(.cm-pin small) { padding: 1px 6px; border-radius: 999px; background: var(--study-track, #efede7); color: var(--study-muted, #6e6d7a); font-size: 10px; font-weight: 700; }
-.campus-map3d :deep(.cm-pin.is-selected) { background: var(--study-cta, #141416); color: var(--study-on-cta, #fff); border-color: transparent; transform: scale(1.12); }
+.campus-map3d :deep(.cm-pin small) { padding: 1px 6px; border-radius: 999px; background: var(--lau-superficie-2); color: var(--lau-tinta-2); font-size: 0.875rem; font-weight: 700; }
+.campus-map3d :deep(.cm-pin.is-selected) { background: var(--lau-marca); color: var(--lau-sobre-marca); border-color: transparent; transform: scale(1.12); }
 .campus-map3d :deep(.cm-pin.is-selected small) { background: rgba(255,255,255,.18); color: inherit; }
-.campus-map3d :deep(.cm-me) { width: 18px; height: 18px; border-radius: 50%; background: #2853e0; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(40,83,224,.22), 0 2px 6px rgba(0,0,0,.3); animation: cm-halo 2s ease-out infinite; }
+.campus-map3d :deep(.cm-me) { width: 18px; height: 18px; border-radius: 50%; background: #8a2be2; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(138,43,226,.22), 0 2px 6px rgba(0,0,0,.3); animation: cm-halo 2s ease-out infinite; }
 
 @keyframes cm-spin { to { transform: rotate(360deg); } }
-@keyframes cm-halo { 0% { box-shadow: 0 0 0 0 rgba(40,83,224,.35), 0 2px 6px rgba(0,0,0,.3); } 100% { box-shadow: 0 0 0 14px rgba(40,83,224,0), 0 2px 6px rgba(0,0,0,.3); } }
+@keyframes cm-halo { 0% { box-shadow: 0 0 0 0 rgba(138,43,226,.35), 0 2px 6px rgba(0,0,0,.3); } 100% { box-shadow: 0 0 0 14px rgba(138,43,226,0), 0 2px 6px rgba(0,0,0,.3); } }
 @media (prefers-reduced-motion: reduce) {
   .campus-map3d-veil span, .campus-map3d :deep(.cm-me) { animation: none; }
   .campus-map3d :deep(.cm-pin) { transition: none; }

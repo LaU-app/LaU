@@ -15,10 +15,10 @@
           <circle class="dm-ring delay" cx="160" cy="84" r="54"/>
         </svg>
       </div>
-      <span class="dm-pin" aria-hidden="true"><i/><ion-icon :icon="locationSharp"/></span>
+      <span class="dm-pin" aria-hidden="true"><i/><ion-icon :icon="locationSharp" aria-hidden="true"/></span>
       <span class="dm-area">{{ areaLabel }}</span>
       <button v-if="mapReady && !reduceMotion" class="dm-spin" :aria-label="spinning ? 'Detener giro' : 'Girar vista'" @click="toggleSpin">
-        <ion-icon :icon="spinning ? pauseOutline : syncOutline"/>
+        <ion-icon :icon="spinning ? pauseOutline : syncOutline" aria-hidden="true"/>
       </button>
     </div>
 
@@ -32,19 +32,19 @@
       </div>
 
       <p v-if="distance" class="dm-distance" :class="{ inside: distance.inside }" role="status">
-        <ion-icon :icon="distance.inside ? checkmarkCircleOutline : walkOutline"/>
+        <ion-icon :icon="distance.inside ? checkmarkCircleOutline : walkOutline" aria-hidden="true"/>
         {{ distance.inside ? 'Estás dentro del campus' : `Estás a ${distance.label}` }}<span v-if="distance.walk"> · {{ distance.walk }} a pie</span>
       </p>
       <p v-else-if="geoError" class="dm-distance warn" role="status">{{ geoError }}</p>
 
       <div class="dm-actions">
         <a v-if="directionsUrl" class="dm-action primary" :href="directionsUrl" target="_blank" rel="noopener noreferrer">
-          <ion-icon :icon="navigateOutline"/>Cómo llegar
+          <ion-icon :icon="navigateOutline" aria-hidden="true"/>Cómo llegar
         </a>
         <button v-if="center" class="dm-action" :disabled="locating" @click="measure">
-          <ion-icon :icon="locating ? hourglassOutline : locateOutline"/>{{ locating ? 'Ubicando…' : '¿Qué tan lejos?' }}
+          <ion-icon :icon="locating ? hourglassOutline : locateOutline" aria-hidden="true"/>{{ locating ? 'Ubicando…' : '¿Qué tan lejos?' }}
         </button>
-        <button class="dm-action" @click="openCampusMap"><ion-icon :icon="mapOutline"/>Mapa</button>
+        <button class="dm-action" @click="openCampusMap"><ion-icon :icon="mapOutline" aria-hidden="true"/>Mapa del campus</button>
       </div>
     </div>
   </section>
@@ -81,7 +81,7 @@ let frame = 0
 let observer: IntersectionObserver | null = null
 let visible = true
 
-const tone = computed(() => props.campus.color_primario || '#7c3aed')
+const tone = computed(() => props.campus.color_primario || '#3a6ded')
 const campusName = computed(() => (props.campus.siglas && props.campus.siglas.length <= 10 ? props.campus.siglas : props.campus.nombre))
 // Siglas del campus; si no tiene, iniciales de las palabras importantes ("Universidad de El Salvador" → UES).
 const badge = computed(() => {
@@ -200,7 +200,7 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.delivery-card { padding: 0; overflow: hidden; border-radius: 26px; display: grid; }
+.delivery-card { display: grid; margin-top: 14px; padding: 0; overflow: hidden; border-radius: 28px; background: var(--lau-superficie); }
 .dm-stage { position: relative; height: 190px; overflow: hidden; color: var(--campus);
   background: radial-gradient(120% 90% at 50% 60%, color-mix(in srgb, var(--campus) 26%, transparent), transparent 70%), var(--study-bg); }
 .dm-map { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }
@@ -217,28 +217,28 @@ onBeforeUnmount(() => {
 .dm-pin ion-icon { font-size: 42px; color: var(--campus); filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .35)); animation: dm-bob 2.4s ease-in-out infinite; }
 .dm-pin i { position: absolute; bottom: -4px; width: 16px; height: 6px; border-radius: 50%; background: rgba(0, 0, 0, .28); filter: blur(2px); }
 @keyframes dm-bob { 50% { transform: translateY(-5px); } }
-.dm-area { position: absolute; left: 14px; top: 14px; z-index: 2; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+.dm-area { position: absolute; left: 14px; top: 14px; z-index: 2; padding: 5px 10px; border-radius: 999px; font-size: 0.875rem; font-weight: 650;
   color: #fff; background: color-mix(in srgb, var(--campus) 82%, #000); box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .5); }
-.dm-spin { position: absolute; right: 12px; top: 12px; z-index: 2; width: 34px; height: 34px; border: 0; border-radius: 50%; display: grid; place-items: center;
+.dm-spin { position: absolute; right: 12px; top: 12px; z-index: 2; width: 44px; height: 44px; border: 0; border-radius: 50%; display: grid; place-items: center;
   background: color-mix(in srgb, var(--study-surface) 88%, transparent); color: var(--study-text); backdrop-filter: blur(8px); font-size: 16px; }
 .dm-body { display: grid; gap: 12px; padding: 4px 16px 16px; position: relative; z-index: 1; }
 .dm-title { display: flex; align-items: center; gap: 12px; }
 .dm-title > div { display: grid; gap: 2px; min-width: 0; }
-.dm-title b { font-size: 16px; line-height: 21px; letter-spacing: -.01em; }
-.dm-title small { font-size: 13px; color: var(--study-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dm-badge { width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0; display: grid; place-items: center; font-size: 11px; font-weight: 900; letter-spacing: .02em;
-  color: #fff; background: linear-gradient(140deg, var(--campus), color-mix(in srgb, var(--campus) 55%, #000)); box-shadow: 0 8px 18px -10px var(--campus); }
-.dm-distance { display: flex; align-items: center; gap: 6px; margin: 0; padding: 9px 12px; border-radius: 14px; font-size: 13px; font-weight: 600;
+.dm-title b { font-family: var(--lau-titular); font-size: 1.125rem; line-height: 1.2; }
+.dm-title small { font-size: 0.9375rem; color: var(--study-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-badge { width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0; display: grid; place-items: center; font-family: var(--lau-marquesina); font-size: 0.875rem;
+  color: #fff; background: color-mix(in srgb, var(--campus) 82%, #000); }
+.dm-distance { display: flex; align-items: center; gap: 6px; margin: 0; padding: 9px 12px; border-radius: 14px; font-size: 0.9375rem; font-weight: 600;
   background: var(--study-bg); color: var(--study-text); }
 .dm-distance ion-icon { font-size: 17px; color: var(--campus); }
 .dm-distance.inside { background: var(--study-green-soft); color: var(--study-green-ink); }
 .dm-distance.inside ion-icon { color: var(--study-green-ink); }
 .dm-distance.warn { color: var(--study-orange); font-weight: 500; }
 .dm-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.dm-action { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px;
-  border: 1px solid var(--study-border); background: var(--study-bg); color: var(--study-text); font: inherit; font-size: 13px; font-weight: 700; text-decoration: none; cursor: pointer; white-space: nowrap; }
-.dm-action ion-icon { font-size: 16px; }
-.dm-action.primary { border-color: transparent; background: var(--campus); color: #fff; }
+.dm-action { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; padding: 0 16px; border-radius: 999px;
+  border: 1.5px solid var(--lau-linea-fuerte); background: none; color: var(--lau-tinta); font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.dm-action ion-icon { font-size: 1.25rem; }
+.dm-action.primary { border-color: transparent; background: color-mix(in srgb, var(--campus) 82%, #000); color: #fff; }
 .dm-action:disabled { opacity: .6; }
 @media (prefers-reduced-motion: reduce) {
   .dm-ring, .dm-pin ion-icon { animation: none; }

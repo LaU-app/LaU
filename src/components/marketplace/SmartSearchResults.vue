@@ -1,15 +1,15 @@
 <template>
   <section class="ai-search" :class="`is-${status}`" aria-live="polite">
     <header class="ai-head">
-      <span class="ai-icon" aria-hidden="true"><ion-icon :icon="sparkles"/></span>
+      <span class="ai-icon" aria-hidden="true"><ion-icon :icon="sparkles" aria-hidden="true"/></span>
       <div class="ai-title">
-        <b>Búsqueda inteligente</b>
+        <b>{{ status === 'thinking' ? 'Dejame ver' : status === 'error' ? 'No me salió' : 'Te busqué esto' }}</b>
         <Transition name="swap" mode="out-in">
           <span :key="subtitle">{{ subtitle }}</span>
         </Transition>
       </div>
-      <button type="button" class="ai-close" aria-label="Tus chats con el asistente" @click="router.push('/asistente')"><ion-icon :icon="timeOutline"/></button>
-      <button type="button" class="ai-close" aria-label="Ocultar búsqueda inteligente" @click="$emit('dismiss')"><ion-icon :icon="closeOutline"/></button>
+      <button type="button" class="ai-close" aria-label="Tus chats con el asistente" @click="router.push('/asistente')"><ion-icon :icon="timeOutline" aria-hidden="true"/></button>
+      <button type="button" class="ai-close" aria-label="Ocultar búsqueda inteligente" @click="$emit('dismiss')"><ion-icon :icon="closeOutline" aria-hidden="true"/></button>
     </header>
 
     <!-- Pensando: esqueleto con brillo mientras el servidor evalúa -->
@@ -30,10 +30,10 @@
 
       <TransitionGroup name="card" tag="div" class="ai-cards" appear>
         <article v-for="(rec, i) in plan.recommendations.slice(0, 3)" :key="rec.product.id" class="ai-card" :class="{ top: rec.recommended }" :style="{ '--i': i }">
-          <span v-if="rec.recommended" class="top-flag"><ion-icon :icon="sparkles"/>Mejor opción</span>
+          <span v-if="rec.recommended" class="top-flag"><ion-icon :icon="sparkles" aria-hidden="true"/>La que mejor calza</span>
 
           <button type="button" class="card-main" @click="$emit('open', rec.product.id)">
-            <span class="thumb"><img v-if="rec.product.image_url" :src="rec.product.image_url" :alt="rec.product.name"/><ion-icon v-else :icon="cubeOutline"/></span>
+            <span class="thumb"><img v-if="rec.product.image_url" :src="rec.product.image_url" :alt="rec.product.name"/><ion-icon v-else :icon="cubeOutline" aria-hidden="true"/></span>
             <span class="info">
               <b>{{ rec.product.name }}</b>
               <span class="store">{{ rec.store.name }}<VerifiedBadge compact :paypal="rec.store.accepts_paypal"/></span>
@@ -57,24 +57,24 @@
               <span>«{{ rec.highlight }}»<small>Del detalle del producto</small></span>
             </blockquote>
             <ul v-if="rec.reasons.length">
-              <li v-for="reason in rec.reasons" :key="reason"><ion-icon :icon="checkmarkCircle"/>{{ reason }}</li>
+              <li v-for="reason in rec.reasons" :key="reason"><ion-icon :icon="checkmarkCircle" aria-hidden="true"/>{{ reason }}</li>
             </ul>
           </div>
 
           <ul class="facts" aria-label="Datos del producto">
-            <li :class="{ low: rec.product.stock <= 3 }"><ion-icon :icon="cubeOutline"/>{{ stockText(rec.product.stock) }}</li>
-            <li v-if="conditionText(rec.product.condition)"><ion-icon :icon="ribbonOutline"/>{{ conditionText(rec.product.condition) }}</li>
-            <li v-if="rec.product.category"><ion-icon :icon="pricetagOutline"/>{{ rec.product.category }}</li>
-            <li v-if="rec.product.campus" class="campus"><ion-icon :icon="schoolOutline"/>Se entrega en {{ rec.product.campus }}</li>
-            <li v-if="rec.product.delivery_point"><ion-icon :icon="locationOutline"/>{{ rec.product.delivery_point }}</li>
+            <li :class="{ low: rec.product.stock <= 3 }"><ion-icon :icon="cubeOutline" aria-hidden="true"/>{{ stockText(rec.product.stock) }}</li>
+            <li v-if="conditionText(rec.product.condition)"><ion-icon :icon="ribbonOutline" aria-hidden="true"/>{{ conditionText(rec.product.condition) }}</li>
+            <li v-if="rec.product.category"><ion-icon :icon="pricetagOutline" aria-hidden="true"/>{{ rec.product.category }}</li>
+            <li v-if="rec.product.campus" class="campus"><ion-icon :icon="schoolOutline" aria-hidden="true"/>Se entrega en {{ rec.product.campus }}</li>
+            <li v-if="rec.product.delivery_point"><ion-icon :icon="locationOutline" aria-hidden="true"/>{{ rec.product.delivery_point }}</li>
           </ul>
           <p v-if="rec.product.description" class="desc">{{ rec.product.description }}</p>
 
           <!-- Reseñas y videos (YouTube filtrado por el modelo) -->
           <div class="videos">
             <button type="button" class="videos-toggle" :aria-expanded="openVideos === rec.product.id" @click="toggleVideos(rec.product.id)">
-              <ion-icon :icon="logoYoutube"/>Reseñas, videos y web
-              <ion-icon class="chev" :class="{ open: openVideos === rec.product.id }" :icon="chevronDownOutline"/>
+              <ion-icon :icon="logoYoutube" aria-hidden="true"/>Reseñas, videos y web
+              <ion-icon class="chev" :class="{ open: openVideos === rec.product.id }" :icon="chevronDownOutline" aria-hidden="true"/>
             </button>
             <div v-if="openVideos === rec.product.id" class="videos-body">
               <p v-if="videoState[rec.product.id]?.loading" class="study-muted"><span class="mini-spin"/>Buscando reseñas…</p>
@@ -92,7 +92,7 @@
 
               <!-- El producto en otros sitios, encontrado por su foto -->
               <div class="web-block">
-                <span class="web-title"><ion-icon :icon="globeOutline"/>En la web, por su foto</span>
+                <span class="web-title"><ion-icon :icon="globeOutline" aria-hidden="true"/>En la web, por su foto</span>
                 <p v-if="webState[rec.product.id]?.loading" class="study-muted"><span class="mini-spin"/>Buscando la foto en la web…</p>
                 <template v-else-if="webState[rec.product.id]?.data">
                   <a v-for="link in webState[rec.product.id]!.data!.links" :key="link.url" class="web-link" :href="link.url" target="_blank" rel="noopener noreferrer">
@@ -110,7 +110,7 @@
 
           <div class="card-actions">
             <button v-if="rec.store.accepts_paypal" type="button" class="study-button pay" :disabled="rec.product.stock < 1" @click="$emit('buy', rec.product.id, plan.decision_id)">
-              <ion-icon :icon="logoPaypal"/>Comprar
+              <ion-icon :icon="logoPaypal" aria-hidden="true"/>Comprar
             </button>
             <button type="button" class="study-button secondary-button" @click="$emit('open', rec.product.id)">Ver producto</button>
           </div>
@@ -119,9 +119,9 @@
 
       <!-- Seguir con el asistente: mismo resultado, ahora en conversación -->
       <button type="button" class="ai-chat" @click="openChat(plan.decision_id)">
-        <span class="ai-chat-icon"><ion-icon :icon="chatbubblesOutline"/></span>
+        <span class="ai-chat-icon"><ion-icon :icon="chatbubblesOutline" aria-hidden="true"/></span>
         <span class="ai-chat-text"><b>¿Querés comparar o preguntar algo?</b><small>Seguí con el asistente</small></span>
-        <span class="ai-chat-go">Abrir chat<ion-icon :icon="arrowForwardOutline"/></span>
+        <span class="ai-chat-go">Abrir chat<ion-icon :icon="arrowForwardOutline" aria-hidden="true"/></span>
       </button>
     </template>
   </section>
@@ -208,109 +208,109 @@ async function loadWeb(productId: number) {
 </script>
 
 <style scoped>
-.ai-search { position: relative; display: grid; gap: 14px; padding: 16px; margin-bottom: 22px; border-radius: 24px; background: linear-gradient(160deg, var(--study-purple-soft), var(--study-blue-soft) 70%), var(--study-surface); border: 1px solid var(--study-border); animation: ai-in .4s cubic-bezier(.2, .8, .2, 1) both; }
-.ai-search.is-thinking::before { content: ''; position: absolute; inset: -1.5px; border-radius: inherit; padding: 1.5px; background: linear-gradient(90deg, #8b45ec, #2853e0, #76d26b, #8b45ec); background-size: 300% 100%; animation: glow 2s linear infinite;
+.ai-search { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 16px; margin: 14px 0 22px; border-radius: 28px; background: var(--lau-accion-suave); animation: ai-in .4s cubic-bezier(.2, .8, .2, 1) both; }
+.ai-search.is-thinking::before { content: ''; position: absolute; inset: -1.5px; border-radius: inherit; padding: 1.5px; background: linear-gradient(90deg, #8a2be2, #ff5c8a, #ffd23f, #8a2be2); background-size: 300% 100%; animation: glow 2s linear infinite;
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; }
 @keyframes glow { to { background-position: 300% 0; } }
 @keyframes ai-in { from { opacity: 0; transform: translateY(10px); } }
 .ai-head { display: flex; align-items: center; gap: 10px; }
-.ai-icon { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; background: linear-gradient(135deg, #8b45ec, #2853e0); color: #fff; font-size: 18px; flex-shrink: 0; }
+.ai-icon { display: grid; place-items: center; flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; background: var(--lau-marca); color: #fff; font-size: 1.375rem; }
 .is-thinking .ai-icon ion-icon { animation: twinkle 1.2s ease-in-out infinite; }
 @keyframes twinkle { 50% { transform: scale(.8) rotate(12deg); opacity: .7; } }
 .ai-title { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.ai-title b { font-size: 15px; }
-.ai-title span { font-size: 12px; color: var(--study-muted); }
-.is-thinking .ai-title span { color: var(--study-purple); font-weight: 600; }
-.ai-close { width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: var(--study-muted); display: grid; place-items: center; font-size: 18px; cursor: pointer; }
+.ai-title b { font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.25rem; line-height: 1.15; }
+.ai-title span { font-size: 0.875rem; color: var(--lau-tinta-2); }
+.is-thinking .ai-title span { color: var(--lau-accion); font-weight: 600; }
+.ai-close { width: 44px; height: 44px; border-radius: 50%; border: 0; background: transparent; color: var(--lau-tinta-2); display: grid; place-items: center; font-size: 1.125rem; cursor: pointer; }
 .ai-answer { display: grid; gap: 3px; }
-.ai-answer b { font-size: 17px; letter-spacing: -.01em; }
-.ai-answer p { font-size: 13px; color: var(--study-muted); line-height: 19px; }
-.ai-error { font-size: 14px; }
+.ai-answer b { font-size: 1.0625rem; }
+.ai-answer p { margin: 0; font-size: 0.9375rem; color: var(--lau-tinta-2); line-height: 1.3; }
+.ai-error { font-size: 0.9375rem; }
 
 /* Esqueleto con brillo */
 .ai-skeleton { display: grid; gap: 10px; }
-.sk-line { display: block; height: 11px; border-radius: 99px; background: linear-gradient(90deg, var(--study-track) 25%, color-mix(in srgb, var(--study-track) 40%, var(--study-surface)) 50%, var(--study-track) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
+.sk-line { display: block; height: 11px; border-radius: 99px; background: linear-gradient(90deg, var(--lau-superficie-2) 25%, color-mix(in srgb, var(--lau-superficie-2) 40%, var(--lau-superficie)) 50%, var(--lau-superficie-2) 75%); background-size: 200% 100%; animation: shimmer 1.3s linear infinite; }
 .w30 { width: 30%; } .w45 { width: 45%; } .w50 { width: 50%; } .w70 { width: 70%; } .w80 { width: 80%; }
-.sk-card { display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: var(--study-surface); }
+.sk-card { display: flex; gap: 12px; padding: 14px; border-radius: 18px; background: var(--lau-superficie); }
 .sk-card span { flex: 1; display: grid; gap: 8px; align-content: center; }
-.sk-thumb { width: 58px; height: 58px; border-radius: 14px; background: var(--study-track); animation: shimmer 1.3s linear infinite; }
+.sk-thumb { width: 58px; height: 58px; border-radius: 14px; background: var(--lau-superficie-2); animation: shimmer 1.3s linear infinite; }
 @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 
 .ai-cards { display: grid; gap: 12px; }
-.ai-card { position: relative; display: grid; gap: 12px; padding: 16px; border-radius: 20px; background: var(--study-surface); border: 1px solid var(--study-border); }
-.ai-card.top { background: linear-gradient(var(--study-surface), var(--study-surface)) padding-box, linear-gradient(135deg, #8b45ec, #2853e0) border-box; border: 1.5px solid transparent; margin-top: 6px; }
-.top-flag { position: absolute; top: -10px; left: 14px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: linear-gradient(135deg, #8b45ec, #2853e0); color: #fff; font-size: 11px; font-weight: 800; }
+.ai-card { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; border-radius: 24px; background: var(--lau-superficie); }
+.ai-card.top { background: linear-gradient(var(--lau-superficie), var(--lau-superficie)) padding-box, linear-gradient(var(--lau-marca), var(--lau-marca)) border-box; border: 2px solid transparent; margin-top: 8px; padding-top: 24px; }
+.top-flag { position: absolute; top: -10px; left: 14px; display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; background: var(--lau-marca); color: #fff; font-size: 0.875rem; font-weight: 700; }
 .card-main { display: flex; align-items: center; gap: 12px; width: 100%; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.thumb { width: 58px; height: 58px; border-radius: 14px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: var(--study-track); color: var(--study-faint); font-size: 24px; }
+.thumb { width: 58px; height: 58px; border-radius: 14px; overflow: hidden; flex-shrink: 0; display: grid; place-items: center; background: var(--lau-superficie-2); color: var(--lau-tinta-3); font-size: 1.5rem; }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 .info { flex: 1; min-width: 0; display: grid; gap: 3px; }
-.info b { font-size: 15px; line-height: 19px; overflow-wrap: anywhere; }
-.store { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--study-muted); }
-.price { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
-.price small { font-size: 11px; color: var(--study-muted); font-weight: 600; }
+.info b { font-size: 1rem; line-height: 1.3; overflow-wrap: anywhere; }
+.store { display: inline-flex; align-items: center; gap: 4px; font-size: 0.875rem; color: var(--lau-tinta-2); }
+.price { font-size: 1.125rem; font-weight: 700; }
+.price small { font-size: 0.875rem; color: var(--lau-tinta-2); font-weight: 600; }
 .match-ring { position: relative; width: 54px; height: 54px; flex-shrink: 0; display: grid; place-items: center; }
 .match-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .match-ring circle { fill: none; stroke-width: 4; }
-.match-ring-track { stroke: var(--study-track); }
+.match-ring-track { stroke: var(--lau-superficie-2); }
 .match-ring-value { stroke: currentColor; stroke-linecap: round; stroke-dasharray: 100.53; stroke-dashoffset: calc(100.53 * (1 - var(--p))); animation: ring-fill 1.1s cubic-bezier(.2, .8, .2, 1) both; }
 @keyframes ring-fill { from { stroke-dashoffset: 100.53; } }
-.match-ring b { font-size: 14px; font-weight: 800; color: var(--study-text); }
-.match-ring b small { font-size: 9px; }
-.tone-high { color: var(--study-green-ink); } .tone-good { color: var(--study-green); } .tone-mid { color: var(--study-orange); } .tone-low { color: var(--study-faint); }
-.match-text { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
+.match-ring b { font-size: 0.9375rem; font-weight: 700; color: var(--lau-tinta); }
+.match-ring b small { font-size: 0.75rem; }
+.tone-high { color: var(--lau-util); } .tone-good { color: var(--lau-util); } .tone-mid { color: var(--lau-encuesta-texto); } .tone-low { color: var(--lau-tinta-3); }
+.match-text { margin: 0; display: flex; align-items: center; gap: 7px; font-size: 0.9375rem; font-weight: 700; }
 .match-text i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 
-.why { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--study-bg); }
-.why-title { font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--study-purple); }
-.why blockquote { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 14px; line-height: 20px; }
-.why blockquote ion-icon { flex-shrink: 0; margin-top: 2px; color: var(--study-purple); font-size: 16px; }
+.why { display: grid; gap: 8px; padding: 12px 14px; border-radius: 16px; background: var(--lau-papel); }
+.why-title { font-size: 0.875rem; font-weight: 700; color: var(--lau-accion); }
+.why blockquote { margin: 0; display: flex; gap: 8px; align-items: flex-start; font-size: 0.9375rem; line-height: 1.3; }
+.why blockquote ion-icon { flex-shrink: 0; margin-top: 2px; color: var(--lau-accion); font-size: 1rem; }
 .why blockquote span { display: grid; gap: 2px; font-style: italic; }
-.why blockquote small { font-style: normal; font-size: 11px; color: var(--study-faint); }
+.why blockquote small { font-style: normal; font-size: 0.875rem; color: var(--lau-tinta-3); }
 .why ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.why li { display: flex; gap: 7px; align-items: flex-start; font-size: 13px; line-height: 19px; }
-.why li ion-icon { flex-shrink: 0; margin-top: 2px; color: var(--study-green); font-size: 15px; }
+.why li { display: flex; gap: 7px; align-items: flex-start; font-size: 0.9375rem; line-height: 1.3; }
+.why li ion-icon { flex-shrink: 0; margin-top: 2px; color: var(--lau-util); font-size: 1rem; }
 .facts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-.facts li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: var(--study-bg); font-size: 12px; font-weight: 600; color: var(--study-muted); }
-.facts li.low { color: var(--study-orange); background: var(--study-orange-soft); }
-.desc { font-size: 13px; line-height: 19px; color: var(--study-muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.facts li { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; background: var(--lau-papel); font-size: 0.875rem; font-weight: 600; color: var(--lau-tinta-2); }
+.facts li.low { color: var(--lau-encuesta-texto); background: var(--lau-encuesta-suave); }
+.desc { margin: 0; font-size: 0.9375rem; line-height: 1.3; color: var(--lau-tinta-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
-.videos { border-top: 1px solid var(--study-border); padding-top: 10px; }
-.videos-toggle { width: 100%; display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; color: var(--study-text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-.videos-toggle > ion-icon:first-child { color: #ff0033; font-size: 18px; }
+.videos { border-top: 1px solid var(--lau-linea); padding-top: 10px; }
+.videos-toggle { width: 100%; min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; color: var(--lau-tinta); font: inherit; font-size: 0.9375rem; font-weight: 700; cursor: pointer; }
+.videos-toggle > ion-icon:first-child { color: #ff0033; font-size: 1.125rem; }
 .videos-toggle:focus { outline: none; }
-.videos-toggle:focus-visible { outline: 2px solid var(--study-purple); outline-offset: 2px; border-radius: 8px; }
-.chev { margin-left: auto; transition: transform .25s ease; color: var(--study-faint); }
+.videos-toggle:focus-visible { outline: 2px solid var(--lau-accion); outline-offset: 2px; border-radius: 8px; }
+.chev { margin-left: auto; transition: transform .25s ease; color: var(--lau-tinta-3); }
 .chev.open { transform: rotate(180deg); }
 .videos-body { display: grid; gap: 8px; padding-top: 8px; animation: ai-in .3s ease both; }
-.video { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 14px; background: var(--study-bg); color: inherit; text-decoration: none; }
+.video { display: flex; gap: 10px; align-items: center; padding: 6px; border-radius: 14px; background: var(--lau-papel); color: inherit; text-decoration: none; }
 .video img { width: 96px; height: 54px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
 .video span { display: grid; gap: 2px; min-width: 0; }
-.video b { font-size: 13px; line-height: 17px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.video small { font-size: 11px; color: var(--study-muted); }
-.videos-msg a { color: var(--study-purple); font-weight: 700; }
-.facts li.campus { color: var(--study-purple); background: var(--study-purple-soft); }
-.web-block { display: grid; gap: 6px; padding-top: 10px; margin-top: 4px; border-top: 1px dashed var(--study-border); }
-.web-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
-.web-title ion-icon { color: var(--study-blue, #2853e0); font-size: 17px; }
-.web-link { display: grid; gap: 1px; padding: 8px 10px; border-radius: 12px; background: var(--study-bg); color: inherit; text-decoration: none; }
-.web-link b { font-size: 13px; line-height: 17px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.web-link small { font-size: 11px; color: var(--study-muted); }
-.mini-spin { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 50%; border: 2px solid var(--study-track); border-top-color: var(--study-purple); animation: spin .8s linear infinite; vertical-align: -2px; }
+.video b { font-size: 0.9375rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.video small { font-size: 0.875rem; color: var(--lau-tinta-2); }
+.videos-msg a { color: var(--lau-accion); font-weight: 700; }
+.facts li.campus { color: var(--lau-accion); background: var(--lau-accion-suave); }
+.web-block { display: grid; gap: 6px; padding-top: 10px; margin-top: 4px; border-top: 1px dashed var(--lau-linea); }
+.web-title { display: inline-flex; align-items: center; gap: 7px; font-size: 0.9375rem; font-weight: 700; }
+.web-title ion-icon { color: var(--lau-accion); font-size: 1.0625rem; }
+.web-link { display: grid; gap: 1px; padding: 8px 10px; border-radius: 12px; background: var(--lau-papel); color: inherit; text-decoration: none; }
+.web-link b { font-size: 0.9375rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.web-link small { font-size: 0.875rem; color: var(--lau-tinta-2); }
+.mini-spin { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 50%; border: 2px solid var(--lau-superficie-2); border-top-color: var(--lau-accion); animation: spin .8s linear infinite; vertical-align: -2px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.card-actions .study-button { min-height: 44px; font-size: 13px; }
+.card-actions .study-button { min-height: 44px; font-size: 0.9375rem; }
 .card-actions .study-button:only-child { grid-column: 1 / -1; }
 .pay { background: #ffc439; color: #003087; }
 
 .card-enter-active { transition: opacity .5s ease, transform .5s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(var(--i) * 110ms); }
 .card-enter-from { opacity: 0; transform: translateY(14px); }
-.ai-chat { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 18px; border: 1px dashed color-mix(in srgb, var(--study-purple) 45%, var(--study-border)); background: var(--study-surface); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .15s ease; }
+.ai-chat { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 18px; border: 1px dashed color-mix(in srgb, var(--lau-accion) 45%, var(--lau-linea)); background: var(--lau-superficie); color: inherit; font: inherit; text-align: left; cursor: pointer; transition: transform .15s ease; }
 .ai-chat:active { transform: scale(.98); }
-.ai-chat-icon { width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; background: var(--study-purple-soft); color: var(--study-purple); font-size: 19px; }
+.ai-chat-icon { width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center; background: var(--lau-accion-suave); color: var(--lau-accion); font-size: 1.1875rem; }
 .ai-chat-text { flex: 1; min-width: 0; display: grid; gap: 1px; }
-.ai-chat-text b { font-size: 14px; }
-.ai-chat-text small { font-size: 12px; color: var(--study-muted); }
-.ai-chat-go { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 8px 12px; border-radius: 999px; background: linear-gradient(135deg, #8b45ec, #2853e0); color: #fff; font-size: 12px; font-weight: 800; }
+.ai-chat-text b { font-size: 0.9375rem; }
+.ai-chat-text small { font-size: 0.875rem; color: var(--lau-tinta-2); }
+.ai-chat-go { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; padding: 8px 12px; border-radius: 999px; background: var(--lau-marca); color: #fff; font-size: 0.875rem; font-weight: 700; }
 .swap-enter-active, .swap-leave-active { transition: opacity .2s ease, transform .2s ease; }
 .swap-enter-from { opacity: 0; transform: translateY(5px); }
 .swap-leave-to { opacity: 0; transform: translateY(-5px); }

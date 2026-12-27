@@ -1,81 +1,46 @@
 <template>
-  <ion-page class="study-ui market-ui"><ion-content><main class="study-shell study-body">
-    <div class="form-heading">
-      <button class="study-icon-button" aria-label="Cerrar" @click="close"><ion-icon :icon="arrowBackOutline"/></button>
-      <div><span class="eyebrow">TU EMPRENDIMIENTO</span><h1>{{ editMode ? 'Editar tienda' : 'Crear mi tienda' }}</h1></div>
-      <span class="study-icon-button"><ion-icon :icon="storefrontOutline"/></span>
-    </div>
-
-    <div v-if="!editMode" class="wizard-progress">
-      <span class="eyebrow"><b>PASO {{ step }} DE 2</b><span>{{ step === 1 ? 'Perfil de la tienda' : 'Tu primer producto' }}</span></span>
-      <div class="wizard-bar"><span :style="{ width: step === 1 ? '50%' : '100%' }"/></div>
-    </div>
-
-    <form v-if="step === 1" class="task-form" @submit.prevent="save">
-      <button type="button" class="logo-drop" :aria-label="logoPreview ? 'Cambiar logo' : 'Subir logo'" @click="pickLogo">
-        <img v-if="logoPreview" :src="logoPreview" alt="Logo de la tienda"/>
-        <template v-else><ion-icon :icon="imageOutline"/><span>Subí el logo de tu tienda (opcional)</span></template>
-      </button>
-
-      <label class="task-field study-card">
-        <span>NOMBRE DE TU EMPRENDIMIENTO <em>*</em></span>
-        <input v-model="form.name" required maxlength="80" placeholder="Ej. Apuntes Perfectos" :disabled="saving"/>
-      </label>
-
-      <div class="task-field study-card">
-        <span>¿QUÉ TIPO DE PRODUCTOS VENDÉS? <em>*</em></span>
-        <div class="category-picker">
-          <button v-for="category in categories" :key="category.id" type="button" :class="{selected:form.category_id===category.id}" :disabled="saving" @click="form.category_id=category.id">
-            <ion-icon :icon="categoryIcon(category.icon)"/>{{ category.name }}
-          </button>
-        </div>
+  <ion-page class="market-ui abrir">
+    <ion-header class="ion-no-border"><div class="abrir__cabeza"><h2>{{ step === 2 ? '¡Abriste!' : editMode ? 'Editar tienda' : 'Abrir tienda' }}</h2><button type="button" class="lau-icono" aria-label="Cerrar" @click="step === 2 ? finish() : close()"><ion-icon :icon="cerrarIcono" aria-hidden="true"/></button></div></ion-header>
+    <ion-content>
+      <!-- El letrero se arma mientras se escribe -->
+      <div class="abrir__puesto" :style="{ '--pared': `color-mix(in srgb, ${puesto.color} 26%, #fffdf5)` }">
+        <ToldoMercado :color="puesto.color" :n="13"/>
+        <button type="button" class="abrir__letrero" :aria-label="logoPreview ? 'Cambiar logo' : 'Subir logo'" :disabled="step === 2" @click="pickLogo"><i/><i/><span><img v-if="logoPreview" :src="logoPreview" alt=""/><PiezaMercado v-else :id="puesto.pieza"/></span><em v-if="step === 1"><ion-icon :icon="cameraOutline" aria-hidden="true"/></em></button>
+        <strong :class="{ vacio: !form.name.trim() }">{{ form.name.trim() || 'Tu tienda' }}</strong>
       </div>
 
-      <label class="task-field study-card">
-        <span>DESCRIPCIÓN DEL NEGOCIO</span>
-        <textarea v-model="form.description" rows="4" maxlength="2000" placeholder="Contá brevemente qué hace especial a tu tienda…" :disabled="saving"/>
-      </label>
-
-      <label class="task-field study-card">
-        <span>INSTAGRAM <small>Opcional</small></span>
-        <input v-model="form.instagram" maxlength="60" placeholder="@tu_usuario" :disabled="saving"/>
-      </label>
-
-      <label class="task-field study-card">
-        <span>WHATSAPP <small>Opcional</small></span>
-        <input v-model="form.whatsapp" maxlength="30" placeholder="+503 0000 0000" :disabled="saving"/>
-      </label>
-
-      <div class="form-tip study-card"><span class="study-symbol tone-blue"><ion-icon :icon="bulbOutline"/></span><div><b>Tip de éxito</b><p>Una descripción clara ayuda a que más estudiantes confíen en tus productos.</p></div></div>
-
-      <p v-if="error" class="study-error" role="alert">{{ error }}</p>
-
-      <button class="study-button task-save" type="submit" :disabled="saving || !valid">
-        {{ saving ? 'Guardando…' : editMode ? 'Guardar cambios' : 'Crear mi tienda' }}<ion-icon v-if="!saving" :icon="checkmarkOutline"/>
-      </button>
-      <button class="study-link form-cancel" type="button" :disabled="saving" @click="close">Cancelar</button>
-    </form>
-
-    <div v-else class="wizard-done">
-      <span class="study-symbol tone-green"><ion-icon :icon="checkmarkCircleOutline"/></span>
-      <h2>¡Tu tienda está lista!</h2>
-      <p class="study-muted">Una tienda vacía no vende. Publicá tu primer producto ahora y empezá a moverte.</p>
-      <button class="study-button" @click="publishFirst"><ion-icon :icon="addOutline"/>Publicar mi primer producto</button>
-      <button class="study-link" @click="finish">Lo hago después</button>
-    </div>
-  </main></ion-content></ion-page>
+      <form v-if="step === 1" id="form-tienda" class="abrir__form" @submit.prevent="save">
+        <label class="lau-campo"><span class="lau-campo__rotulo">Nombre</span><input v-model="form.name" class="lau-entrada" required maxlength="80" placeholder="Apuntes Perfectos" :disabled="saving"/></label>
+        <div class="lau-campo" role="group" aria-labelledby="que-vende"><span id="que-vende" class="lau-campo__rotulo">¿Qué vendés más?</span>
+          <div class="abrir__que"><button v-for="category in categories" :key="category.id" type="button" :aria-pressed="form.category_id === category.id" :disabled="saving" @click="form.category_id = category.id"><PiezaMercado :id="puestoDe(category).pieza"/>{{ category.name }}</button></div></div>
+        <label class="lau-campo"><span class="lau-campo__rotulo">Contá qué hacés</span><textarea v-model="form.description" class="lau-entrada" rows="3" maxlength="2000" placeholder="Qué vendés, cómo se pide, cuánto tardás" :disabled="saving"/></label>
+        <div class="abrir__redes">
+          <label class="lau-campo"><span class="lau-campo__rotulo">Instagram</span><input v-model="form.instagram" class="lau-entrada" maxlength="60" placeholder="@tu_usuario" autocapitalize="off" :disabled="saving"/></label>
+          <label class="lau-campo"><span class="lau-campo__rotulo">WhatsApp</span><input v-model="form.whatsapp" class="lau-entrada" maxlength="30" type="tel" placeholder="+503 0000 0000" :disabled="saving"/></label>
+        </div>
+      </form>
+      <div v-else class="abrir__listo"><p>El mostrador está vacío. Poné la primera cosa y ya hay algo que ver.</p></div>
+    </ion-content>
+    <ion-footer class="ion-no-border"><div class="abrir__pie">
+      <p v-if="error" class="lau-error" role="alert">{{ error }}</p>
+      <template v-if="step === 1"><button class="lau-boton lau-boton--primario lau-boton--ancho" type="submit" form="form-tienda" :disabled="saving || !valid">{{ saving ? 'Guardando…' : editMode ? 'Guardar cambios' : 'Abrir tienda' }}</button></template>
+      <template v-else><button type="button" class="lau-boton lau-boton--primario lau-boton--ancho" @click="publishFirst">Publicar lo primero</button><button type="button" class="lau-boton lau-boton--texto lau-boton--ancho" @click="finish">Después</button></template>
+    </div></ion-footer>
+  </ion-page>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { IonPage, IonContent, IonIcon, modalController } from '@ionic/vue'
-import { arrowBackOutline, storefrontOutline, imageOutline, bulbOutline, checkmarkOutline, checkmarkCircleOutline, addOutline } from 'ionicons/icons'
+import { IonPage, IonHeader, IonContent, IonFooter, IonIcon, modalController } from '@ionic/vue'
+import { cameraOutline, close as cerrarIcono } from 'ionicons/icons'
 import { openProductForm } from '@/utils/productForm'
-import { categoryIcon } from '@/utils/categoryIcon'
+import PiezaMercado from './PiezaMercado.vue'
+import ToldoMercado from './ToldoMercado.vue'
+import { puestoDe } from '@/utils/mercado/piezas'
+import { estallar } from '@/utils/particulas'
 import marketplaceService, { marketplaceError } from '@/services/marketplaceService'
 import { optimizeImageToWebP } from '@/utils/imageOptimizer'
 import type { ProductCategory, Store } from '@/types/marketplace'
-import '@/theme/study.css'
 import '@/theme/marketplace.css'
 
 const props = defineProps<{ store?: Store | null }>()
@@ -96,6 +61,7 @@ const form = reactive({
   whatsapp: props.store?.whatsapp ?? '',
 })
 
+const puesto = computed(() => puestoDe(categories.value.find(c => c.id === form.category_id)))
 const valid = computed(() => form.name.trim().length > 1 && !!form.category_id)
 
 function pickLogo() {
@@ -146,6 +112,7 @@ async function save() {
     } else {
       await marketplaceService.createStore(payload)
       step.value = 2
+      estallar({ x: window.innerWidth / 2, y: window.innerHeight * 0.4 } as never, { stickers: ['estrella', 'corazon', 'rayo', 'flor'] as never[], cantidad: 30 })
     }
   } catch (e) {
     error.value = marketplaceError(e, 'No pudimos guardar tu tienda.')
@@ -165,12 +132,18 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.category-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.category-picker button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 76px; padding: 10px 6px; border: 1px solid var(--study-border); border-radius: 16px; background: var(--study-bg); color: var(--study-muted); font-size: 11px; line-height: 14px; text-align: center; }
-.category-picker button ion-icon { font-size: 20px; }
-.category-picker button.selected { background: var(--study-cta); border-color: var(--study-cta); color: var(--study-on-cta); }
-.wizard-done { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 40px 0; text-align: center; }
-.wizard-done .study-symbol { width: 56px; height: 56px; font-size: 28px; }
-.wizard-done p { max-width: 280px; }
-.wizard-done .study-button { margin-top: 8px; }
+.abrir ion-content { --background: var(--lau-superficie); --padding-bottom: 0; }
+.abrir__cabeza { display: flex; align-items: center; padding: 12px 10px 10px 20px; background: var(--lau-superficie); } .abrir__cabeza h2 { flex: 1; font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.625rem; letter-spacing: 0; }
+.abrir__puesto { position: relative; display: flex; align-items: flex-end; min-height: 176px; padding: 0 20px 18px 154px; background: var(--pared); color: #172033; border-bottom: 14px solid #d99a3d; transition: background-color 360ms ease; }
+.abrir__puesto .toldo { position: absolute; inset: 0 0 auto; }
+.abrir__puesto strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.625rem; line-height: 1.08; overflow-wrap: anywhere; } .abrir__puesto .vacio { opacity: 0.66; }
+.abrir__letrero { position: absolute; left: 30px; top: 0; z-index: 2; padding: 64px 0 0; border: 0; background: none; cursor: pointer; } .abrir__letrero i { position: absolute; top: 48px; width: 2px; height: 20px; background: #5b5470; } .abrir__letrero i:nth-child(1) { left: 18px; } .abrir__letrero i:nth-child(2) { right: 18px; }
+.abrir__letrero span { display: grid; place-items: center; width: 92px; height: 92px; border: 5px solid #fff; border-radius: 24px; background: #fff; box-shadow: 0 8px 16px -4px rgba(11, 6, 28, 0.36); overflow: hidden; } .abrir__letrero img { width: 100%; height: 100%; border-radius: 18px; object-fit: cover; } .abrir__letrero .pieza-mercado { width: 80%; }
+.abrir__letrero em { position: absolute; right: -10px; bottom: -8px; display: grid; place-items: center; width: 38px; height: 38px; border: 3px solid #fff; border-radius: 50%; background: var(--lau-marca); color: #fff; font-size: 1.125rem; }
+.abrir__form { display: grid; gap: 18px; padding: 24px 20px; } .abrir__form textarea { resize: vertical; }
+.abrir__que { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 6px; } .abrir__que button { display: grid; justify-items: center; gap: 5px; min-height: 84px; padding: 10px 4px 9px; border: 0; border-radius: 20px; background: var(--lau-superficie-2); color: var(--lau-tinta); font-weight: 600; font-size: 0.9375rem; line-height: 1.15; cursor: pointer; } .abrir__que .pieza-mercado { width: 42px; transition: scale 320ms var(--lau-asiento); }
+.abrir__que button[aria-pressed='true'] { background: var(--lau-marca); color: #fff; } .abrir__que button[aria-pressed='true'] .pieza-mercado { scale: 1.2; }
+.abrir__redes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; }
+.abrir__listo { padding: 28px 24px; font-size: 1.125rem; line-height: 1.45; text-align: center; } .abrir__listo p { margin: 0; }
+.abrir__pie { display: grid; gap: 6px; padding: 12px 20px calc(14px + var(--ion-safe-area-bottom, 0px)); border-top: 1px solid var(--lau-linea); background: var(--lau-superficie); } .abrir__pie .lau-boton--primario { min-height: 54px; } .abrir__pie .lau-error { margin: 0 0 4px; }
 </style>
