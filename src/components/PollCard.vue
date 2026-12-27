@@ -1,294 +1,69 @@
 <template>
-  <div class="poll-card">
-    <!-- Header with user info -->
-    <div class="poll-header">
-      <div class="user-info">
-        <img
-          :src="poll.user?.imagen_url || '/img/usuario.svg'"
-          :alt="poll.user?.name"
-          class="user-avatar"
-        />
-        <div class="user-details">
-          <p class="user-name">{{ poll.user?.name }}</p>
-          <p class="poll-time">{{ timeRemaining }}</p>
-        </div>
-      </div>
-      <div v-if="isOwner" class="poll-actions">
-        <ion-button
-          fill="clear"
-          color="danger"
-          size="small"
-          @click="handleDelete"
-        >
-          <ion-icon slot="icon-only" :icon="trash"></ion-icon>
-        </ion-button>
-      </div>
-    </div>
-
-    <!-- Poll question -->
-    <div class="poll-question">
-      <h3>{{ poll.question }}</h3>
-    </div>
-
-    <!-- Poll options with vote bars -->
-    <div class="poll-options">
-      <div
-        v-for="option in poll.options"
-        :key="option.id"
-        class="poll-option"
-        :class="{ voted: userVotedOption === option.id }"
-      >
-        <button
-          class="option-button"
-          :disabled="poll.is_closed || poll.user_has_voted || !isAuthenticated"
-          @click="handleVote(option.id)"
-        >
-          <div class="option-content">
-            <div class="option-text">{{ option.text }}</div>
-            <div class="option-stats">
-              <span class="vote-count">{{ option.vote_count }}</span>
-              <span class="vote-percentage">{{ option.percentage }}%</span>
-            </div>
-          </div>
-          <div
-            class="vote-bar"
-            :style="{ width: option.percentage + '%' }"
-          ></div>
-        </button>
-      </div>
-    </div>
-
-    <!-- Poll metadata -->
-    <div class="poll-footer">
-      <span class="total-votes">{{ totalVotes }} voto{{ totalVotes !== 1 ? 's' : '' }}</span>
-      <span v-if="poll.is_closed" class="closed-badge">Cerrada</span>
-      <span v-else-if="poll.user_has_voted" class="voted-badge">Ya votaste</span>
-    </div>
-  </div>
+  <article class="encuesta" :data-encuesta="poll.id">
+    <header class="encuesta__autor">
+      <router-link :to="rutaPerfil(poll.user)"><Retrato :user="poll.user" :lado="40" /><strong>{{ poll.user?.name }}</strong></router-link>
+      <span><b>Encuesta</b> · {{ poll.is_closed ? 'Cerrada' : poll.time_remaining }}</span>
+      <button v-if="propia" type="button" class="lau-icono" aria-label="Borrar encuesta" @click="confirmar"><ion-icon :icon="trashOutline" aria-hidden="true" /></button>
+    </header>
+    <h2 :id="`encuesta-${poll.id}`">{{ poll.question }}</h2>
+    <ul :aria-labelledby="`encuesta-${poll.id}`">
+      <li v-for="opcion in poll.options" :key="opcion.id">
+        <button v-if="puedeVotar" type="button" class="opcion" :disabled="enviando" @click="votar(opcion.id, $event)">{{ opcion.text }}</button>
+        <div v-else class="opcion opcion--resultado"><span class="opcion__barra" :style="{ transform: `scaleX(${opcion.percentage / 100})` }" /><span>{{ opcion.text }}</span><b><NumeroVivo :valor="Math.round(opcion.percentage)" /> %</b></div>
+      </li>
+    </ul>
+    <p class="encuesta__pie">{{ plural(total, 'voto', 'votos') }}<template v-if="poll.user_has_voted"> · Ya votaste</template><template v-else-if="!sesion.autenticado"> · <router-link to="/login">Entrá para votar</router-link></template></p>
+  </article>
 </template>
 
 <script setup>
-import { computed } from "vue";
-import { IonButton, IonIcon } from "@ionic/vue";
-import { trash } from "ionicons/icons";
-import { AuthService } from "@/services/auth";
+import { computed, ref } from 'vue'
+import { IonIcon, alertController } from '@ionic/vue'
+import { trashOutline } from 'ionicons/icons'
+import NumeroVivo from './lau/NumeroVivo.vue'
+import Retrato from './lau/Retrato.vue'
+import { estallar } from '@/utils/particulas'
+import { rutaPerfil } from '@/utils/usuario'
+import { plural } from '@/utils/formato'
+import { useSesion } from '@/utils/useSesion'
 
-const props = defineProps({
-  poll: {
-    type: Object,
-    required: true,
-  },
-});
+const props = defineProps({ poll: { type: Object, required: true } })
+const emit = defineEmits(['vote', 'delete'])
+const sesion = useSesion()
+const enviando = ref(false)
+const propia = computed(() => sesion.user?.id === props.poll.user_id)
+const puedeVotar = computed(() => sesion.autenticado && !props.poll.is_closed && !props.poll.user_has_voted)
+const total = computed(() => (props.poll.options ?? []).reduce((n, o) => n + (o.vote_count || 0), 0))
 
-const emit = defineEmits(["vote", "delete"]);
-
-const isAuthenticated = computed(() => AuthService.isAuthenticated());
-const currentUser = computed(() => AuthService.getUser());
-const isOwner = computed(() => currentUser.value?.id === props.poll.user_id);
-const userVotedOption = computed(() => {
-  if (!props.poll.user_has_voted) return null;
-  return null;
-});
-
-const totalVotes = computed(() => {
-  return props.poll.options?.reduce((sum, opt) => sum + opt.vote_count, 0) || 0;
-});
-
-const timeRemaining = computed(() => {
-  return props.poll.time_remaining || "Tiempo desconocido";
-});
-
-const handleVote = async (optionId) => {
-  if (props.poll.is_closed || props.poll.user_has_voted || !isAuthenticated.value) {
-    return;
-  }
-  emit("vote", { pollId: props.poll.id, optionId });
-};
-
-const handleDelete = async () => {
-  if (confirm("¿Estás seguro de que deseas eliminar esta encuesta?")) {
-    emit("delete", props.poll.id);
-  }
-};
+function votar(optionId, e) {
+  if (enviando.value) return
+  estallar(e.currentTarget, { stickers: ['estrella', 'rayo'], cantidad: 16 })
+  enviando.value = true
+  emit('vote', { pollId: props.poll.id, optionId, listo: () => (enviando.value = false) })
+}
+async function confirmar() {
+  const alerta = await alertController.create({ header: '¿Borrar esta encuesta?', message: 'También se borran los votos. No se puede deshacer.', buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: 'Borrar', role: 'destructive', handler: () => emit('delete', props.poll.id) }] })
+  await alerta.present()
+}
 </script>
 
 <style scoped>
-.poll-card {
-  background: var(--ion-background-color, #fff);
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 16px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-  border: 1px solid var(--ion-color-light-shade, #e0e0e0);
-}
-
-.poll-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-}
-
-.user-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.user-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.user-details {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.user-name {
-  font-weight: 600;
-  font-size: 14px;
-  margin: 0;
-  color: var(--ion-text-color, #000);
-}
-
-.poll-time {
-  font-size: 12px;
-  color: var(--ion-color-medium, #999);
-  margin: 0;
-}
-
-.poll-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.poll-question {
-  margin-bottom: 16px;
-}
-
-.poll-question h3 {
-  font-size: 16px;
-  font-weight: 600;
-  margin: 0;
-  color: var(--ion-text-color, #000);
-}
-
-.poll-options {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 12px;
-}
-
-.poll-option {
-  position: relative;
-}
-
-.option-button {
-  width: 100%;
-  position: relative;
-  background: transparent;
-  border: 1px solid var(--ion-color-medium, #ccc);
-  border-radius: 8px;
-  padding: 12px;
-  cursor: pointer;
-  text-align: left;
-  overflow: hidden;
-  transition: all 0.2s ease;
-}
-
-.option-button:hover:not(:disabled) {
-  border-color: var(--ion-color-primary, #3880ff);
-  background: var(--ion-color-primary-tint, rgba(56, 128, 255, 0.05));
-}
-
-.option-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.7;
-}
-
-.poll-option.voted .option-button {
-  border-color: var(--ion-color-success, #2dd36f);
-  background: var(--ion-color-success-tint, rgba(45, 211, 111, 0.05));
-}
-
-.option-content {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.option-text {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--ion-text-color, #000);
-}
-
-.option-stats {
-  display: flex;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--ion-color-medium, #999);
-}
-
-.vote-count {
-  font-weight: 600;
-}
-
-.vote-percentage {
-  min-width: 35px;
-  text-align: right;
-}
-
-.vote-bar {
-  position: absolute;
-  top: 0;
-  left: 0;
-  height: 100%;
-  background: var(--ion-color-primary-tint, rgba(56, 128, 255, 0.15));
-  z-index: 1;
-  transition: width 0.3s ease;
-}
-
-.poll-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 12px;
-  color: var(--ion-color-medium, #999);
-}
-
-.total-votes {
-  font-weight: 500;
-}
-
-.closed-badge {
-  background: var(--ion-color-danger, #eb445a);
-  color: white;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-}
-
-.voted-badge {
-  background: var(--ion-color-success, #2dd36f);
-  color: white;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 11px;
-}
-
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .poll-card {
-    background: var(--ion-background-color, #1e1e1e);
-    border-color: var(--ion-color-dark-shade, #333);
-  }
-}
+.encuesta { padding: 16px; background: var(--lau-superficie); border-top: 1px solid var(--lau-linea); }
+.encuesta__autor { display: flex; align-items: center; flex-wrap: wrap; gap: 0 10px; font-size: 0.875rem; color: var(--lau-tinta-3); }
+.encuesta__autor a { display: flex; align-items: center; gap: 10px; min-height: 44px; color: var(--lau-tinta); text-decoration: none; font-size: 1rem; line-height: 1.3; }
+.encuesta__autor b { color: var(--lau-encuesta-texto); font-weight: 650; }
+.encuesta__autor .lau-icono { margin-left: auto; font-size: 1.25rem; }
+h2 { margin: 8px 0 12px; font-size: 1.1875rem; }
+ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.opcion { position: relative; display: flex; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; align-items: center; padding: 10px 16px; border: 1.5px solid var(--lau-encuesta); border-radius: var(--lau-r-2); background: transparent; color: var(--lau-tinta); font-weight: 600; text-align: left; cursor: pointer; overflow: hidden; }
+.opcion--resultado { border-color: var(--lau-linea); cursor: default; }
+.opcion > * { position: relative; }
+.opcion__barra { position: absolute; inset: 0; background: var(--lau-encuesta-suave); transform-origin: 0 50%; animation: crece 720ms var(--lau-asiento) backwards; }
+li:nth-child(2) .opcion__barra { animation-delay: 70ms; } li:nth-child(3) .opcion__barra { animation-delay: 140ms; } li:nth-child(4) .opcion__barra { animation-delay: 210ms; } li:nth-child(5) .opcion__barra { animation-delay: 280ms; }
+@keyframes crece { from { transform: scaleX(0); } }
+button.opcion { transition: transform var(--lau-t-toque) var(--lau-curva); } button.opcion:active { transform: scale(0.97); }
+.encuesta__pie { margin: 10px 0 0; font-size: 0.9375rem; color: var(--lau-tinta-2); }
+.encuesta__pie a { color: var(--lau-accion); }
+@media (min-width: 768px) { .encuesta { padding: 20px 24px; } }
+@media (hover: hover) { button.opcion:hover { background: var(--lau-encuesta-suave); } }
 </style>

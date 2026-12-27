@@ -3,6 +3,8 @@ import TabsPage from "../views/TabsPage.vue";
 import { AuthService } from "@/services/auth";
 import { AdminService } from "@/services/adminService";
 
+const tipoDeEditor = (tipo) => (["foto", "musica", "archivo", "encuesta"].includes(tipo) ? tipo : "texto");
+
 const routes = [
   {
     path: "/",
@@ -14,6 +16,12 @@ const routes = [
     path: "/welcome",
     name: "Welcome",
     component: () => import("@/views/WelcomeView.vue"),
+    meta: { requiresGuest: true },
+  },
+  {
+    path: "/recuperar",
+    name: "Recuperar",
+    component: () => import("@/views/RecuperarView.vue"),
   },
   {
     path: "/login",
@@ -46,18 +54,18 @@ const routes = [
   { path: "/study", redirect: "/tabs/study" },
   { path: "/tasks", redirect: "/tabs/tasks" },
   { path: "/tasks/:id", redirect: (to) => ({ path: `/tabs/tasks/${to.params.id}` }) },
+  { path: "/settings", redirect: "/tabs/ajustes" },
+  { path: "/notification-settings", redirect: "/tabs/ajustes" },
+  { path: "/chat/:id", redirect: (to) => ({ path: `/tabs/chat/${to.params.id}`, query: to.query }) },
+  // Crear se abre sobre la pantalla actual (?crear=…): el historial y "atrás" lo cierran.
+  { path: "/create-post/:tipo?", redirect: (to) => ({ path: "/tabs/tab1", query: { crear: tipoDeEditor(to.params.tipo) } }) },
+  { path: "/create-poll", redirect: { path: "/tabs/tab1", query: { crear: "encuesta" } } },
   {
     path: "/marketplace/:pathMatch(.*)*",
     redirect: (to) => {
       const rest = [].concat(to.params.pathMatch || []).join("/");
       return { path: rest ? `/tabs/marketplace/${rest}` : "/tabs/marketplace" };
     },
-  },
-  {
-    path: "/notification-settings",
-    name: "NotificationSettings",
-    component: () => import("@/views/NotificationSettingsView.vue"),
-    meta: { requiresAuth: true },
   },
   {
     path: "/tabs/",
@@ -77,12 +85,7 @@ const routes = [
         name: "PostDetail",
         component: () => import("@/views/PostDetailView.vue"),
       },
-      {
-        path: "create-post/:tipo?",
-        name: "CreatePostTab",
-        component: () => import("@/views/CreatePost.vue"),
-        meta: { requiresAuth: true },
-      },
+      { path: "create-post/:tipo?", redirect: (to) => ({ path: "/tabs/tab1", query: { crear: tipoDeEditor(to.params.tipo) } }) },
       {
         name: "Perfil",
         path: "perfil/:username?",
@@ -93,6 +96,18 @@ const routes = [
         path: "chat",
         name: "ChatList",
         component: () => import("@/views/ChatList.vue"),
+        meta: { requiresAuth: true },
+      },
+      {
+        path: "chat/:id",
+        name: "ChatDetail",
+        component: () => import("@/views/ChatDetail.vue"),
+        meta: { requiresAuth: true },
+      },
+      {
+        path: "ajustes",
+        name: "Ajustes",
+        component: () => import("@/views/AjusteView.vue"),
         meta: { requiresAuth: true },
       },
       {
@@ -107,24 +122,18 @@ const routes = [
         component: () => import("@/views/NotificationsView.vue"),
         meta: { requiresAuth: true },
       },
-      {
-        path: "perfil/:username",
-        name: "UserProfile",
-        component: () => import("@/views/PerfilView.vue"),
-        meta: { requiresAuth: true },
-      },
-      {
-        path: "perfil",
-        name: "MiPerfil",
-        component: () => import("@/views/PerfilView.vue"),
-        meta: { requiresAuth: true },
-      },
-      
+       
       // ✨ RUTAS DE ESTUDIO Y TAREAS (Ahora son hijas de TabsPage) ✨
       {
         path: "study",
         name: "Study",
         component: () => import("@/views/StudyView.vue"),
+        meta: { requiresAuth: true },
+      },
+      {
+        path: "study/mesa/:codigo",
+        name: "Mesa",
+        component: () => import("@/views/MesaView.vue"),
         meta: { requiresAuth: true },
       },
       {
@@ -177,6 +186,13 @@ const routes = [
         redirect: (to) => ({ path: "/tabs/marketplace", query: to.query.q ? { q: to.query.q } : {} }),
       },
       {
+        // Lo guardado con el corazón, en la cuenta
+        path: "marketplace/favoritos",
+        name: "MarketplaceFavorites",
+        component: () => import("@/views/MarketplaceFavoritesView.vue"),
+        meta: { requiresAuth: true },
+      },
+      {
         // Mapa 3D de los campus: dónde se vende y se entrega, ferias y "¿dónde estoy?" (GPS)
         path: "marketplace/mapa",
         name: "MarketplaceCampusMap",
@@ -207,33 +223,9 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
-    path: "/chat/:id",
-    name: "ChatDetail",
-    component: () => import("@/views/ChatDetail.vue"),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: "/settings",
-    name: "settings",
-    component: () => import("@/views/AjusteView.vue"),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: "/create-post/:tipo?",
-    name: "CreatePost",
-    component: () => import("@/views/CreatePost.vue"),
-    meta: { requiresAuth: true },
-  },
-  {
     path: "/auth/callback",
     name: "AuthCallback",
     component: () => import("@/views/AuthCallback.vue"),
-  },
-  {
-    path: "/create-poll",
-    name: "CreatePoll",
-    component: () => import("@/views/CreatePollView.vue"),
-    meta: { requiresAuth: true },
   },
   // Panel del equipo de LaU (superusuarios): revisión de comercios. Sesión propia, separada de la del estudiante.
   {
@@ -278,19 +270,21 @@ const router = createRouter({
 
 // Listener para manejar navegación desde notificaciones push
 window.addEventListener("pushNotificationAction", (event) => {
-  const { type, postId, userId, notificationId, chatUserId } = event.detail;
+  const { type, postId, userId, notificationId, chatUserId, mesa } = event.detail;
 
-  if (type === "like" || type === "comment") {
+  if (["like", "comment", "mention", "reply_comment", "utilidad"].includes(type)) {
     if (postId) {
       router.push(`/tabs/post/${postId}`);
     } else {
       router.push("/notifications");
     }
+  } else if (type === "mesa" && mesa) {
+    router.push(`/tabs/study/mesa/${mesa}`);
   } else if (type === "follow") {
     router.push("/notifications");
   } else if (type === "message" || type === "chat") {
     if (chatUserId) {
-      router.push(`/chat/${chatUserId}`);
+      router.push(`/tabs/chat/${chatUserId}`);
     } else {
       router.push("/tabs/chat");
     }
@@ -310,7 +304,8 @@ router.beforeEach(async (to, from, next) => {
 
   if (to.meta.requiresAuth) {
     if (!isAuthenticated) {
-      next("/welcome");
+      // Después de entrar se vuelve a la pantalla que se quería abrir
+      next(to.path === "/tabs/tab1" ? "/welcome" : { path: "/login", query: { siguiente: to.fullPath } });
       return;
     }
     next();

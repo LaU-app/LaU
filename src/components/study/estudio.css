@@ -1,0 +1,102 @@
+/*
+ * Estudio: escena, reloj, tareas, progreso y ranking. Todo cuelga de .estudio (la página) o de clases es-*.
+ * Las clases study-* de theme/study.css siguen siendo del Marketplace y del panel: acá no se usan.
+ */
+@font-face { font-family: 'Reloj LaU'; font-weight: 800; font-display: block; src: url('../../theme/fuentes/jakarta-800-reloj.woff2') format('woff2'); }
+.estudio { --es-verde: #0e7a43; --es-verde-suave: #d5f5df; --es-naranja: #ff6b35; --es-amarillo: #ffd23f; --es-tomate: #ff4d3d; --es-hoja: #12a15a; --es-hueco: #d2d7e3; --es-llama: #ff7a1a; }
+.ion-palette-dark .estudio, .estudio.estudio--enfocado { --es-verde: #5fe486; --es-verde-suave: #163b23; --es-hueco: #38415a; }
+/* El velo de la barra inferior es del color del papel: con la pantalla apagada estorba */
+.marco:has(.estudio--enfocado:not(.ion-page-hidden)) .lau-barra__velo { opacity: 0; }
+/* Con el enfoque en marcha la página entera se apaga, sin importar el tema de la app */
+.estudio.estudio--enfocado {
+  color-scheme: dark; --lau-papel: #1c1b18; --lau-superficie: #282621; --lau-superficie-2: #33302a; --lau-tinta: #edece6; --lau-tinta-2: #bbb8ac; --lau-tinta-3: #a09d91;
+  --lau-linea: rgba(237, 236, 230, 0.13); --lau-linea-fuerte: #827f74; --lau-accion: #c79bff; --lau-accion-suave: #3a2a52; --lau-sobre-accion: #1f0b38; --es-hueco: #45423a;
+}
+.estudio ion-content { --background: var(--lau-papel); --color: var(--lau-tinta); --padding-bottom: 0; font-family: var(--lau-texto); }
+:where(.estudio) :where(h1, h2, h3, p, ol, ul, figure) { margin: 0; }
+:where(.estudio) :where(ol, ul) { padding: 0; list-style: none; }
+:where(.estudio) :where(button, input, textarea, select) { font: inherit; color: inherit; }
+:where(.estudio) :where(button) { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+:where(.estudio) :where(button:disabled) { cursor: default; }
+:where(.estudio) :where(ion-icon) { flex: none; }
+
+/* Colores del cielo: fondo, texto encima, astro y nubes */
+.es-cielo { --cielo: #a9dcff; --cielo-tinta: #172033; --astro: #ffd23f; --nube: #fff; }
+.es-cielo[data-cielo='manana'] { --cielo: #c4e8ff; }
+.es-cielo[data-cielo='tarde'] { --cielo: #ffc08f; --astro: #ff6b35; --nube: #ffe9d8; }
+.es-cielo[data-cielo='noche'] { --cielo: #2c2466; --cielo-tinta: #fff; --astro: #ffe9a8; }
+.es-cielo[data-cielo='corto'] { --cielo: #aeecc6; --astro: #fff3b0; --es-aro: #0e7a43; }
+.es-cielo[data-cielo='largo'] { --cielo: #ffab7d; --astro: #ffe08a; --nube: #ffdcc4; --es-aro: #b13a00; }
+.es-cielo[data-cielo='foco'] { --cielo: transparent; --cielo-tinta: var(--lau-tinta); --es-aro: #a259f0; }
+.ion-palette-dark .es-cielo { --cielo-tinta: #fff; }
+.ion-palette-dark .es-cielo[data-cielo='manana'] { --cielo: #1b3d59; --nube: #41657f; }
+.ion-palette-dark .es-cielo[data-cielo='dia'] { --cielo: #1a4570; --nube: #41698f; }
+.ion-palette-dark .es-cielo[data-cielo='tarde'] { --cielo: #6b2f33; --nube: #8d5150; --astro: #ff8656; }
+.ion-palette-dark .es-cielo[data-cielo='noche'] { --cielo: #211b50; }
+.ion-palette-dark .es-cielo[data-cielo='corto'] { --cielo: #14523a; --nube: #347257; --astro: #ffe9a8; --es-aro: #5fe486; }
+.ion-palette-dark .es-cielo[data-cielo='largo'] { --cielo: #6a2c4e; --nube: #8a4c6c; --lejos: #8f3d63; --cerca: #3f1d52; --astro: #ffb066; --es-aro: #ffa780; }
+
+.es-marco { width: 100%; max-width: 1080px; margin: 0 auto; padding: calc(16px + var(--ion-safe-area-top, 0px)) 16px calc(28px + var(--lau-nav-space, 0px)); box-sizing: border-box; }
+.es-marco *, .es-hoja * { box-sizing: border-box; }
+.es-titular { font-family: var(--lau-marquesina); font-weight: 400; font-size: clamp(1.875rem, 8.4vw, 2.75rem); line-height: 1.02; letter-spacing: -0.01em; text-wrap: balance; }
+.es-caja { min-width: 0; padding: 18px; border-radius: var(--lau-r-3); background: var(--lau-superficie); box-shadow: var(--lau-sombra-1); }
+.ion-palette-dark .es-caja { box-shadow: none; }
+.es-caja h2, .es-h2 { font-family: var(--lau-titular); font-size: 1.1875rem; font-weight: 700; line-height: 1.2; }
+.es-fila { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.es-fila > .crece { flex: 1; min-width: 0; }
+.es-corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-suave { color: var(--lau-tinta-2); }
+.es-chip { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 16px; border: 1.5px solid var(--lau-linea-fuerte); border-radius: 999px; background: transparent; font-weight: 650; white-space: nowrap; transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 140ms var(--lau-curva); }
+.es-chip:active { transform: scale(0.94); }
+.es-chip:is([aria-pressed='true'], [aria-checked='true']) { border-color: var(--lau-tinta); background: var(--lau-tinta); color: var(--lau-papel); }
+.es-chip ion-icon { font-size: 1.125rem; }
+.es-enlace { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--lau-tinta-2); font-weight: 650; text-decoration: none; }
+.es-enlace ion-icon { font-size: 1.1875rem; }
+.es-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 12px !important; padding: 6px 8px 6px 16px; border-radius: var(--lau-r-2); background: var(--lau-superficie); box-shadow: var(--lau-sombra-2); }
+.es-aviso > span { flex: 1 1 200px; padding: 8px 0; }
+.es-aviso--error { background: var(--lau-peligro-suave); color: var(--lau-peligro); }
+.es-aviso button { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.es-aviso button.es-cerrar { font-size: 1.375rem; text-decoration: none; }
+/* El botón de la pantalla: uno por vista */
+.es-principal { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 340px; min-height: 60px; padding: 10px 24px; border: 0; border-radius: 999px; background: var(--lau-marca); color: #fff; font-family: var(--lau-titular); font-size: 1.25rem; font-weight: 700; box-shadow: 0 6px 0 var(--lau-marca-fuerte); transition: transform 120ms var(--lau-curva), box-shadow 120ms var(--lau-curva), background-color 300ms ease; }
+.es-principal ion-icon { font-size: 1.5rem; }
+.es-principal:active:not(:disabled) { transform: translateY(5px); box-shadow: 0 1px 0 var(--lau-marca-fuerte); }
+.es-principal:disabled { opacity: 0.6; }
+/* Un acento por estado: con el aro en marcha el botón se calla */
+.es-principal.es-neutro { background: var(--lau-superficie-2); color: var(--lau-tinta); box-shadow: 0 6px 0 #24221d; }
+.es-principal.es-neutro:active:not(:disabled) { box-shadow: 0 1px 0 #24221d; }
+/* Interruptor */
+.es-llave { display: flex; align-items: center; gap: 14px; min-height: 52px; cursor: pointer; position: relative; }
+.es-llave > span { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.es-llave b { font-weight: 650; }
+.es-llave small { font-size: 0.9375rem; color: var(--lau-tinta-2); }
+.es-llave input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.es-llave > i { position: relative; width: 56px; height: 32px; flex: none; border-radius: 32px; background: var(--lau-linea-fuerte); transition: background-color 220ms ease; }
+.es-llave > i::after { content: ''; position: absolute; left: 4px; top: 4px; width: 24px; height: 24px; border-radius: 24px; background: #fff; transition: transform 340ms var(--lau-asiento), width 160ms ease; }
+.es-llave input:checked + i { background: var(--lau-marca); }
+.es-llave input:checked + i::after { transform: translateX(24px); }
+.es-llave:active > i::after { width: 28px; }
+.es-llave input:checked:active + i::after { transform: translateX(20px); }
+.es-llave input:focus-visible + i { outline: 3px solid var(--lau-accion); outline-offset: 3px; }
+/* Barra de avance */
+.es-barra { display: block; height: 12px; border-radius: 12px; background: var(--es-hueco); overflow: hidden; }
+.es-barra > i { display: block; width: 100%; height: 100%; border-radius: inherit; background: var(--es-tono, var(--lau-marca)); transform: translateX(calc(-100% + var(--v, 0) * 1%)); transition: transform 900ms var(--lau-desliza); }
+/* Más y menos */
+.es-pasos { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; align-items: center; gap: 8px; }
+.es-pasos button { display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--lau-superficie-2); font-size: 1.5rem; transition: transform 140ms var(--lau-curva); }
+.es-pasos button:active:not(:disabled) { transform: scale(0.88); }
+.es-pasos button:disabled { opacity: 0.4; }
+.es-pasos output { text-align: center; font-family: var(--lau-titular); font-size: 2rem; font-weight: 800; line-height: 1.1; }
+.es-pasos output small { display: block; font: 500 0.9375rem var(--lau-texto); color: var(--lau-tinta-2); }
+/* Lo que sigue en una lista cuando algo entra, sale o cambia de lugar */
+.es-lista-move { transition: transform 460ms var(--lau-asiento); }
+.es-lista-enter-active { transition: transform 420ms var(--lau-asiento), opacity 200ms ease; }
+.es-lista-leave-active { position: absolute; left: 0; right: 0; transition: transform 260ms var(--lau-desliza), opacity 200ms ease; }
+.es-lista-enter-from { transform: translateY(-18px) scale(0.96); opacity: 0; }
+.es-lista-leave-to { transform: translateX(40px); opacity: 0; }
+.es-cambio-enter-active { transition: transform 380ms var(--lau-asiento), opacity 220ms ease; }
+.es-cambio-leave-active { transition: transform 160ms ease, opacity 140ms ease; }
+.es-cambio-enter-from { transform: translateY(14px); opacity: 0; }
+.es-cambio-leave-to { transform: translateY(-8px); opacity: 0; }
+@media (min-width: 768px) { .es-marco { padding: 28px 28px 48px; } .es-caja { padding: 22px; } }
+@media (prefers-reduced-motion: reduce) { .es-lista-move, .es-lista-enter-active, .es-lista-leave-active, .es-cambio-enter-active, .es-cambio-leave-active, .es-barra > i, .es-chip { transition: none; } }

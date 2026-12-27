@@ -1,111 +1,77 @@
 <template>
-  <ion-page class="study-ui market-ui">
-    <AppHeader :isDarkMode="isDarkMode" :isAuthenticated="true" @toggleDarkMode="toggleDarkMode"/>
+  <ion-page class="market-ui">
+    <AppHeader />
     <ion-content>
-      <main class="study-shell study-body">
-        <div class="market-welcome">
-          <h1>{{ tab === 'purchases' ? 'Lo que apartaste' : 'Lo que te apartaron' }}</h1>
+      <ion-refresher slot="fixed" @ionRefresh="refrescar"><ion-refresher-content pulling-text="Soltá para actualizar" refreshing-spinner="crescent" /></ion-refresher>
+      <main class="mercado pedidos">
+        <CabezaMercado titulo="Apartados" pieza="recibo" />
+
+        <div v-marca:blanca class="lado" role="group" aria-label="Compras o ventas">
+          <button type="button" :aria-pressed="tab === 'purchases'" @click="tab = 'purchases'">Lo que compré</button>
+          <button type="button" :aria-pressed="tab === 'sales'" @click="tab = 'sales'">Lo que vendí</button>
+        </div>
+        <div class="estados" role="group" aria-label="Estado">
+          <button v-for="s in ESTADOS_PEDIDO" :key="s.texto" type="button" class="lau-chip" :aria-pressed="status === s.valor" @click="status = s.valor">{{ s.texto }}</button>
         </div>
 
-        <div class="period-selector orders-tabs" role="group" aria-label="Tipo">
-          <button :aria-pressed="tab === 'purchases'" :class="{ selected: tab === 'purchases' }" @click="tab = 'purchases'">Mis compras</button>
-          <button :aria-pressed="tab === 'sales'" :class="{ selected: tab === 'sales' }" @click="tab = 'sales'">Mis ventas</button>
-        </div>
+        <!-- Lo primero que hace falta saber: con quién, dónde y a qué hora -->
+        <section v-if="proximo" ref="cartel" class="proximo" aria-labelledby="proximo-titulo">
+          <span class="proximo__quien" aria-hidden="true"><RetratoFicha :persona="tab === 'purchases' ? proximo.seller : proximo.buyer" amplio /></span>
+          <h2 id="proximo-titulo">{{ cuando(proximo.meeting_at) }}</h2>
+          <p>{{ proximo.meeting_point ? `${proximo.meeting_point}, con` : 'Con' }} {{ nombreCorto((tab === 'purchases' ? proximo.seller : proximo.buyer)?.name) }}</p>
+        </section>
 
-        <div class="period-selector status-tabs" role="group" aria-label="Estado">
-          <button v-for="option in statuses" :key="option.value ?? 'all'" :aria-pressed="status === option.value" :class="{ selected: status === option.value }" @click="status = option.value">{{ option.label }}</button>
-        </div>
-
-        <p v-if="error" class="study-error" role="alert">{{ error }} <button class="study-link" @click="load()">Reintentar</button></p>
-        <p v-if="loading && !orders.length" class="study-empty" role="status">Cargando…</p>
-
-        <div v-else-if="!orders.length && !error" class="study-empty">
-          <span class="study-symbol tone-blue"><ion-icon :icon="receiptOutline"/></span>
-          <h2>{{ tab === 'purchases' ? 'No has apartado nada' : 'Todavía no te apartan nada' }}</h2>
-          <p>{{ tab === 'purchases' ? 'Lo que apartes aparecerá acá.' : 'Publicá algo y aparecerá acá cuando alguien lo aparte.' }}</p>
-          <button class="study-link" @click="router.push('/tabs/marketplace')">Ir al marketplace</button>
-        </div>
-
-        <article v-for="order in orders" :key="order.id" class="order-card study-card">
-          <header class="order-head">
-            <div>
-              <span class="eyebrow">{{ order.code }}</span>
-              <h3>${{ Number(order.total).toFixed(2) }}</h3>
-              <span class="study-muted">{{ counterpartLabel(order) }} · {{ studyDate(order.created_at) }}</span>
-            </div>
-            <div class="order-chips">
-              <span class="status-chip" :class="statusClass(order.status)"><i/>{{ STATUS[order.status] }}</span>
-              <span v-if="isPaid(order)" class="paid-chip"><ion-icon :icon="logoPaypal"/>Pagado</span>
-            </div>
-          </header>
-
-          <div class="order-items">
-            <div v-for="item in order.items" :key="item.id" class="order-item">
-              <img v-if="item.image_url" :src="item.image_url" :alt="item.product_name"/>
-              <div><b>{{ item.product_name }}</b><small>{{ item.quantity }} × ${{ Number(item.unit_price).toFixed(2) }}</small></div>
-              <span>${{ item.subtotal.toFixed(2) }}</span>
-            </div>
-          </div>
-
-          <p v-if="order.meeting_point" class="order-meta"><ion-icon :icon="locationOutline"/>{{ order.meeting_point }}</p>
-          <p v-if="order.note" class="order-meta"><ion-icon :icon="chatboxOutline"/>{{ order.note }}</p>
-          <p v-if="order.status === 'cancelled' && order.cancel_reason" class="order-meta"><ion-icon :icon="alertCircleOutline"/>{{ order.cancel_reason }}</p>
-
-          <footer class="order-foot">
-            <button v-if="tab === 'sales' && order.status === 'pending'" class="study-button" :disabled="busy === order.id" @click="deliver(order)">
-              <ion-icon :icon="checkmarkCircleOutline"/>Marcar como entregado
-            </button>
-            <button v-else-if="order.status === 'pending' && !isPaid(order)" class="study-button secondary-button" :disabled="busy === order.id" @click="cancel(order)">
-              <ion-icon :icon="closeCircleOutline"/>Cancelar apartado
-            </button>
-            <button v-else-if="order.status === 'pending'" class="study-button secondary-button" @click="openChat(order)">
-              <ion-icon :icon="chatbubbleEllipsesOutline"/>Coordinar entrega
-            </button>
-            <button v-else class="study-button secondary-button" @click="openChat(order)">
-              <ion-icon :icon="chatbubbleEllipsesOutline"/>Abrir chat
-            </button>
-            <button v-if="order.status === 'pending'" class="order-icon-btn" aria-label="Abrir chat" @click="openChat(order)"><ion-icon :icon="chatbubbleEllipsesOutline"/></button>
-            <button v-if="tab === 'sales' && order.status === 'pending' && !isPaid(order)" class="order-icon-btn" aria-label="Cancelar apartado" @click="cancel(order)"><ion-icon :icon="closeCircleOutline"/></button>
-          </footer>
-        </article>
-
-        <button v-if="page < lastPage" class="study-link load-more" :disabled="loading" @click="load(true)">Ver más</button>
+        <p v-if="error" class="lau-error" role="alert">{{ error }} <button type="button" class="lau-boton lau-boton--texto" @click="load()">Reintentar</button></p>
+        <div v-if="loading && !orders.length" class="pedidos__lista" role="status"><span class="solo-lector">Cargando apartados</span><span v-for="n in 2" :key="n" class="lau-esqueleto pedidos__hueco" /></div>
+        <VacioMercado v-else-if="!orders.length && !error" :key="tab + status" v-bind="vacio" @accion="tab === 'sales' ? publicar() : router.push('/tabs/marketplace')" />
+        <TransitionGroup v-else name="pedido" tag="div" class="pedidos__lista">
+          <TarjetaPedido v-for="order in orders" :key="order.id" :order="order" :es-compra="tab === 'purchases'" :ocupado="busy === order.id" @entregar="deliver" @cancelar="cancel" @chat="openChat" @encuentro="acordar = $event" />
+        </TransitionGroup>
+        <button v-if="page < lastPage" type="button" class="lau-boton lau-boton--ancho pedidos__mas" :disabled="loading" @click="load(true)">{{ loading ? 'Trayendo…' : 'Ver más' }}</button>
       </main>
     </ion-content>
 
+    <ion-modal class="mercado-hoja" :is-open="Boolean(acordar)" aria-label="Acordar encuentro" @willPresent="llenar" @didDismiss="acordar = null">
+      <form v-if="acordar" class="mercado-hoja__caja" @submit.prevent="guardarEncuentro">
+        <header><h2>Acordar encuentro</h2><button type="button" class="lau-icono" aria-label="Cerrar" @click="acordar = null"><ion-icon :icon="close" aria-hidden="true" /></button></header>
+        <CuandoYDonde v-model:lugar="lugar" v-model:hora="hora" class="mercado-hoja__cuerpo" :sugeridos="[acordar.meeting_point]" :ocupado="busy === acordar.id" />
+        <footer><button type="submit" class="lau-boton lau-boton--primario lau-boton--ancho" :disabled="busy === acordar.id || !lugar.trim() || (Boolean(hora) && new Date(hora).getTime() <= Date.now())">Guardar</button></footer>
+      </form>
+    </ion-modal>
   </ion-page>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { IonPage, IonContent, IonIcon, alertController, toastController } from '@ionic/vue'
-import {
-  receiptOutline, locationOutline, chatboxOutline, alertCircleOutline,
-  checkmarkCircleOutline, closeCircleOutline, chatbubbleEllipsesOutline, logoPaypal,
-} from 'ionicons/icons'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { IonContent, IonIcon, IonModal, IonPage, IonRefresher, IonRefresherContent, alertController } from '@ionic/vue'
+import { close } from 'ionicons/icons'
 import AppHeader from '@/components/AppHeader.vue'
-import MarketplaceBottomNav from '@/components/marketplace/MarketplaceBottomNav.vue'
+import RetratoFicha from '@/components/lau/RetratoFicha.vue'
+import CabezaMercado from '@/components/marketplace/CabezaMercado.vue'
+import CuandoYDonde from '@/components/marketplace/CuandoYDonde.vue'
+import TarjetaPedido from '@/components/marketplace/TarjetaPedido.vue'
+import VacioMercado from '@/components/marketplace/VacioMercado.vue'
 import marketplaceService, { marketplaceError } from '@/services/marketplaceService'
-import { useDarkMode } from '@/utils/useDarkMode'
+import { cuando, nombreCorto, paraCampo } from '@/utils/mercado/textos'
+import { openProductForm } from '@/utils/productForm'
+import { avisar } from '@/utils/useAvisos'
 import { useStudyScreen } from '@/utils/useStudyScreen'
-import { studyDate } from '@/utils/studyPresentation'
 import type { Order } from '@/types/marketplace'
-import '@/theme/study.css'
 import '@/theme/marketplace.css'
 
 const router = useRouter()
-const { isDarkMode, toggleDarkMode } = useDarkMode()
-
-const STATUS: Record<string, string> = { pending: 'Pendiente', delivered: 'Entregado', cancelled: 'Cancelado' }
-const statuses = [
-  { label: 'Todos', value: undefined as string | undefined },
-  { label: 'Pendientes', value: 'pending' },
-  { label: 'Entregados', value: 'delivered' },
-  { label: 'Cancelados', value: 'cancelled' },
+const ESTADOS_PEDIDO = [
+  { texto: 'Todos', valor: undefined as string | undefined },
+  { texto: 'Pendientes', valor: 'pending' },
+  { texto: 'Entregados', valor: 'delivered' },
+  { texto: 'Cancelados', valor: 'cancelled' },
 ]
 
-const tab = ref<'purchases' | 'sales'>('purchases')
+// Desde el puesto se entra directo a lo vendido: ?ver=ventas
+const route = useRoute()
+const tab = ref<'purchases' | 'sales'>(route.query.ver === 'ventas' ? 'sales' : 'purchases')
+watch(() => route.query.ver, (v) => { if (v === 'ventas') tab.value = 'sales' })
 const status = ref<string | undefined>(undefined)
 const orders = ref<Order[]>([])
 const loading = ref(true)
@@ -114,15 +80,15 @@ const busy = ref<number | null>(null)
 const page = ref(1)
 const lastPage = ref(1)
 
-// Pagado en línea con PayPal: ya no se cancela como un apartado (requeriría un reembolso).
-const isPaid = (order: Order) => order.payment_status === 'paid'
-const statusClass = (value: string) => value === 'delivered' ? 'status-completed' : value === 'pending' ? 'status-in_progress' : ''
-const counterpartLabel = (order: Order) => tab.value === 'purchases'
-  ? `Vendé: ${order.seller?.name ?? 'vendedor'}`.replace('Vendé:', 'Vende:')
-  : `Compra: ${order.buyer?.name ?? 'comprador'}`
+const proximo = computed(() => orders.value.filter(o => o.status === 'pending' && o.meeting_at && new Date(o.meeting_at).getTime() > Date.now() - 1800000)
+  .sort((a, b) => new Date(a.meeting_at!).getTime() - new Date(b.meeting_at!).getTime())[0] ?? null)
+const vacio = computed(() => {
+  if (status.value === 'cancelled') return { pieza: 'estrella', titulo: 'Nadie se echó para atrás', texto: 'Acá aparece lo que se cancele.' }
+  if (tab.value === 'sales') return { pieza: 'puesto', titulo: 'Nadie te apartó nada, todavía', texto: 'Una foto con buena luz hace milagros.', accion: 'Publicar algo' }
+  return { pieza: 'recibo', titulo: 'Ni un recibo', texto: 'Lo que apartes queda acá con su lugar, su hora y a quién buscar.', accion: 'Ir al mercadito' }
+})
 
 let request = 0
-
 async function load(append = false) {
   const id = ++request
   loading.value = true
@@ -131,7 +97,8 @@ async function load(append = false) {
     const fetcher = tab.value === 'purchases' ? marketplaceService.purchases : marketplaceService.sales
     const result = await fetcher(append ? page.value + 1 : 1, status.value)
     if (id !== request) return
-    orders.value = append ? [...orders.value, ...result.data] : result.data
+    const lista = Array.isArray(result?.data) ? result.data : []
+    orders.value = append ? [...orders.value, ...lista] : lista
     page.value = result.current_page
     lastPage.value = result.last_page
   } catch (e) {
@@ -140,19 +107,21 @@ async function load(append = false) {
     if (id === request) loading.value = false
   }
 }
+async function refrescar(e: CustomEvent) { await load(); await (e.target as HTMLIonRefresherElement).complete() }
 
 function replace(updated: Order) {
   const index = orders.value.findIndex(order => order.id === updated.id)
-  if (index >= 0) orders.value[index] = updated
+  // Algunas respuestas llegan sin la tienda: se conserva la que ya estaba
+  if (index >= 0) orders.value[index] = { ...updated, store: updated.store ?? orders.value[index].store }
 }
 
 async function deliver(order: Order) {
   const alert = await alertController.create({
     header: '¿Ya lo entregaste?',
-    message: `Se marcará el apartado ${order.code} como entregado.`,
+    message: `${order.code} queda como entregado y no se puede deshacer.`,
     buttons: [
       { text: 'Todavía no', role: 'cancel' },
-      { text: 'Sí, entregado', handler: () => { void run(order, () => marketplaceService.deliverOrder(order.id), 'Apartado entregado.') } },
+      { text: 'Sí, entregado', handler: () => { void run(order, () => marketplaceService.deliverOrder(order.id), 'Entregado.') } },
     ],
   })
   await alert.present()
@@ -161,7 +130,7 @@ async function deliver(order: Order) {
 async function cancel(order: Order) {
   const alert = await alertController.create({
     header: '¿Cancelar el apartado?',
-    message: 'El stock vuelve a quedar disponible.',
+    message: 'Las unidades vuelven a estar a la venta.',
     inputs: [{ name: 'reason', type: 'text', placeholder: 'Motivo (opcional)', attributes: { maxlength: 255 } }],
     buttons: [
       { text: 'Conservar', role: 'cancel' },
@@ -171,33 +140,50 @@ async function cancel(order: Order) {
   await alert.present()
 }
 
-async function run(order: Order, action: () => Promise<Order>, message: string) {
+async function run(order: Order, action: () => Promise<Order>, message: string): Promise<boolean> {
   busy.value = order.id
   try {
     replace(await action())
-    await (await toastController.create({ message, duration: 2000, position: 'top' })).present()
+    avisar(message)
+    return true
   } catch (e) {
-    await (await toastController.create({ message: marketplaceError(e), duration: 2600, position: 'top', color: 'danger' })).present()
+    avisar(marketplaceError(e), { error: true })
     await load()
+    return false
   } finally {
     busy.value = null
   }
 }
 
+/* Punto y hora: los puede proponer cualquiera de las dos partes mientras esté pendiente */
+const acordar = ref<Order | null>(null)
+const lugar = ref('')
+const hora = ref('')
+function llenar() { lugar.value = acordar.value?.meeting_point ?? ''; hora.value = paraCampo(acordar.value?.meeting_at) }
+async function guardarEncuentro() {
+  const o = acordar.value
+  if (!o) return
+  const datos: { meeting_point: string | null; meeting_at?: string | null } = { meeting_point: lugar.value.trim() || null }
+  // La API exige una hora futura: si no cambió, no se manda
+  if (hora.value !== paraCampo(o.meeting_at)) datos.meeting_at = hora.value ? new Date(hora.value).toISOString() : null
+  if (await run(o, () => marketplaceService.updateMeeting(o.id, datos), 'Encuentro guardado. Avisale por el chat.')) acordar.value = null
+}
+
+async function publicar() { await openProductForm() }
 const openChat = (order: Order) => router.push(`/chat/${tab.value === 'purchases' ? order.seller_id : order.buyer_id}`)
 
+watch(tab, () => { orders.value = [] })
 watch([tab, status], () => { void load() })
 useStudyScreen(load, ['marketplace'])
 </script>
 
 <style scoped>
-.order-chips { display: grid; gap: 6px; justify-items: end; }
-.paid-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: #ffc439; color: #003087; font-size: 11px; font-weight: 800; }
-.orders-tabs { width: 100%; margin-bottom: 10px; }
-.orders-tabs button { flex: 1; }
-.status-tabs { width: 100%; margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
-.status-tabs::-webkit-scrollbar { display: none; }
-.status-tabs button { flex-shrink: 0; font-size: 11px; padding: 8px 12px; }
-.order-meta { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; font-size: 12px; line-height: 17px; color: var(--study-muted); }
-.order-meta ion-icon { font-size: 15px; flex-shrink: 0; }
+.mercado.pedidos { max-width: 768px; }
+.lado { position: relative; display: flex; padding: 5px; border-radius: 999px; background: var(--lau-superficie-2); } .lado button { flex: 1; min-height: 46px; padding: 0 10px; border: 0; border-radius: 999px; background: none; color: var(--lau-tinta-2); font-weight: 650; font-size: 1.0625rem; cursor: pointer; } .lado button[aria-pressed='true'] { color: var(--lau-tinta); }
+.estados { display: flex; gap: 8px; margin: 12px calc(var(--orilla) * -1) 18px; padding-inline: var(--orilla); overflow-x: auto; scrollbar-width: none; } .estados::-webkit-scrollbar { display: none; } .estados .lau-chip { flex: none; }
+.proximo { position: relative; z-index: 0; min-height: 116px; margin: 66px 0 18px; padding: 20px 156px 18px 20px; border-radius: 28px; background: var(--lau-marca); color: #fff; }
+.proximo h2 { font-family: var(--lau-marquesina); font-weight: 400; font-size: 1.625rem; line-height: 1.08; letter-spacing: 0; } .proximo h2::first-letter { text-transform: uppercase; } .proximo p { margin: 6px 0 0; line-height: 1.35; overflow-wrap: anywhere; }
+.proximo__quien { position: absolute; right: 8px; bottom: 0; width: 142px; height: 157px; clip-path: inset(-80px -8px 0 -8px round 0 0 28px 0); } .proximo__quien > * { display: block; width: 100%; }
+.pedidos__lista { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; } .pedidos__hueco { height: 280px; border-radius: 28px; } .pedidos__mas { margin-top: 14px; }
+.pedido-enter-active { transition: transform 460ms var(--lau-asiento), opacity 200ms ease; } .pedido-enter-from { transform: translateY(40px) scale(0.96); opacity: 0; }
 </style>

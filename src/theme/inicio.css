@@ -1,0 +1,53 @@
+/* Inicio: tarjetas sueltas sobre neutro, filtros livianos y la portada por encima. El morado queda para la marca y el destino activo. */
+.ion-page.vista-inicio .inicio { padding: 0 10px; }
+.ion-page.vista-inicio .crear { padding: 6px 14px 2px; border: 0; border-radius: var(--lau-r-3); box-shadow: var(--lau-sombra-1); }
+.ion-page.vista-inicio .crear__tipo { font-size: 0.875rem; }
+
+@media (max-width: 339px) { .ion-page.vista-inicio .crear { padding-inline: 10px; } .ion-page.vista-inicio .crear__tipo { padding: 0 2px; gap: 3px; font-size: 0.75rem; } }
+
+/* Filtros: texto con el elegido en blanco. La píldora negra pesaba más que cualquier publicación */
+.ion-page.vista-inicio .vistas { gap: 2px; margin: 0 -10px; padding: 4px 10px; border: 0; }
+.ion-page.vista-inicio .vistas .lau-chip { padding-inline: 13px; border-color: transparent; background: none; color: var(--lau-tinta-2); }
+.ion-page.vista-inicio .vistas .lau-chip[aria-pressed='true'] { color: var(--lau-tinta); font-weight: 750; }
+
+/* Hilos en tarjetas, como siempre los mostró LaU */
+.ion-page.vista-inicio .pliego { display: grid; gap: 10px; border: 0; background: none; }
+.ion-page.vista-inicio .pliego > * { border: 0; border-radius: var(--lau-r-3); box-shadow: var(--lau-sombra-1); }
+.ion-page.vista-inicio .pliego > .esqueleto { background: var(--lau-superficie); }
+.ion-page.vista-inicio .hilo { padding: 14px 14px 4px; }
+.ion-page.vista-inicio .hilo__motivo { font-size: 0.875rem; margin-bottom: 6px; }
+.ion-page.vista-inicio .hilo__motivo ion-icon { color: var(--lau-tinta-3); }
+.ion-page.vista-inicio .hilo__materia { color: var(--lau-tinta-2); }
+.ion-page.vista-inicio .hilo__datos { column-gap: 10px; }
+.ion-page.vista-inicio .hilo__datos > * + *::before { content: none; }
+.ion-page.vista-inicio .hilo__cuerpo p { -webkit-line-clamp: 2; }
+.ion-page.vista-inicio .hilo__cuerpo p.es-principal { -webkit-line-clamp: 5; }
+.ion-page.vista-inicio .hilo__acciones { margin-top: 4px; }
+.ion-page.vista-inicio .voces { margin-top: 12px; }
+/* Donde ya se ve la conversación, en el teléfono sobra el extracto */
+@media (max-width: 767px) { .ion-page.vista-inicio .hilo:has(.voz + .voz) .hilo__cuerpo h2 + p { display: none; } }
+/* La tarjeta de música toma el color de la carátula, también en reposo */
+.ion-page.vista-inicio .musica:not(.es-ambiente) { background: color-mix(in srgb, var(--tono) 17%, var(--lau-superficie)); }
+/* La foto llega a los bordes de la tarjeta */
+.ion-page.vista-inicio .hilo__adjunto:has(> .foto) { margin-inline: -14px; }
+.ion-page.vista-inicio .hilo__adjunto > .foto { border-radius: 0; }
+/* La portada y la tarjeta de música ya dicen el nombre: queda lo que la persona quiso contar */
+.ion-page.vista-inicio .hilo[data-tipo='musica'] .hilo__cuerpo h2 { display: none; }
+.ion-page.vista-inicio .hilo[data-tipo='musica'] .hilo__cuerpo p { margin: 0; color: var(--lau-tinta); font-size: 1.0625rem; }
+
+@media (min-width: 768px) {
+  .ion-page.vista-inicio .inicio { padding: 0; }
+  .ion-page.vista-inicio .crear { padding: 12px 20px 6px; }
+  .ion-page.vista-inicio .vistas { margin: 0; padding: 8px 0; }
+  .ion-page.vista-inicio .pliego { gap: 14px; }
+  .ion-page.vista-inicio .hilo { padding: 18px 20px 6px; }
+  .ion-page.vista-inicio .hilo__adjunto:has(> .foto) { margin-inline: -20px; }
+}
+
+/* El lugar de la portada mientras llega: mismo alto, para que nada se corra */
+.portada-espera { display: grid; align-content: space-between; height: 400px; padding: 28px 10px 12px; }
+.portada-espera .lau-esqueleto { border-radius: var(--lau-r-3); background: var(--lau-superficie); }
+.portada-espera span:first-child { width: 52%; height: 116px; }
+.portada-espera span:last-child { height: 226px; }
+@media (min-width: 768px) { .portada-espera { height: 408px; padding: 28px 0 0; margin-bottom: 20px; } }
+@media (min-width: 1300px) { .portada-espera { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) 400px; height: 372px; padding: 0; margin-bottom: 26px; } .portada-espera span:last-child { height: 340px; } .portada-espera span:first-child { align-self: center; } }

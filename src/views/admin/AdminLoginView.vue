@@ -138,7 +138,7 @@ onIonViewWillEnter(() => {
 
 .login-shell {
   min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
-  padding: max(24px, env(safe-area-inset-top, 0px)) 16px max(24px, env(safe-area-inset-bottom, 0px));
+  padding: max(24px, var(--ion-safe-area-top, 0px)) 16px max(24px, env(safe-area-inset-bottom, 0px));
 }
 .login-card { width: 100%; max-width: 400px; display: grid; gap: 16px; padding: 28px 24px; border-radius: 28px; animation: study-arrive .25s both; }
 .login-logo { height: 44px; width: auto; justify-self: start; }

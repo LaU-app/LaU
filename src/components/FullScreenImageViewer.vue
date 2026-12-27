@@ -9,18 +9,16 @@
     :leave-animation="leaveAnimation">
         <ion-content>
             <div class="modal-image-container" @click="toggleUI">
-                
-                <div v-if="isAmbientMode" class="modal-blur-bg"
-                    :style="{ backgroundImage: `url(${imageUrl})` }">
-                </div>
+                <!-- Modo Ambiente: la misma foto, difuminada, tiñe el fondo -->
+                <img v-if="isAmbientMode" :src="imageUrl" class="ambiente" alt="" aria-hidden="true" />
 
                 <transition name="fade">
-                    <ion-button v-show="showUI" class="close-image-btn" @click.stop="handleDismiss">
+                    <ion-button v-show="showUI" class="close-image-btn" aria-label="Cerrar imagen" @click.stop="handleDismiss">
                         <ion-icon :icon="closeOutline" slot="icon-only"></ion-icon>
                     </ion-button>
                 </transition>
 
-                <img ref="draggableImage" :src="imageUrl" class="fullscreen-img" />
+                <img ref="draggableImage" :src="imageUrl" class="fullscreen-img" alt="Imagen en pantalla completa" />
             </div>
         </ion-content>
     </ion-modal>
@@ -32,6 +30,9 @@ import { IonModal, IonContent, IonButton, IonIcon, createGesture, createAnimatio
 import { closeOutline } from 'ionicons/icons';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { Capacitor } from '@capacitor/core';
+import { useAmbientMode } from '@/utils/useAmbientMode';
+
+const { isAmbientMode } = useAmbientMode();
 
 // --- NUEVO: Animación de Entrada (Fade + Scale) ---
 const enterAnimation = (baseEl) => {
@@ -71,10 +72,6 @@ const props = defineProps({
     imageUrl: {
         type: String,
         required: true
-    },
-    isAmbientMode: {
-        type: Boolean,
-        default: false
     }
 });
 
@@ -198,6 +195,7 @@ const initGesture = () => {
     opacity: 0;
 }
 
+.ambiente { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(30px) saturate(1.3) brightness(0.5); transform: scale(1.2); }
 /* --- RESTO DE TU CSS ORIGINAL --- */
 ion-modal.image-viewer-modal {
     --background: rgba(0, 0, 0, 0.95);
@@ -229,7 +227,7 @@ ion-modal.image-viewer-modal ion-content {
 
 .close-image-btn {
     position: absolute;
-    top: calc(20px + env(safe-area-inset-top));
+    top: calc(20px + var(--ion-safe-area-top, 0px));
     right: 15px;
     z-index: 100;
     --background: rgba(100, 100, 100, 0.6);
@@ -237,10 +235,10 @@ ion-modal.image-viewer-modal ion-content {
     --padding-start: 0;
     --padding-end: 0;
     --border-color: 0.5px solid rgba(255, 255, 255, 0.3);
-    width: 32px;
-    height: 32px;
-    min-width: 32px;
-    min-height: 32px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
     margin: 0;
     transition: background 0.2s ease;
 }
@@ -259,13 +257,4 @@ ion-modal.image-viewer-modal ion-content {
     --background: rgba(100, 100, 100, 0.9);
 }
 
-.modal-blur-bg {
-    position: absolute;
-    top: 0; left: 0; right: 0; bottom: 0;
-    background-size: cover;
-    background-position: center;
-    filter: blur(30px) saturate(1.5) brightness(0.5);
-    transform: scale(1.1);
-    z-index: 0;
-}
 </style>

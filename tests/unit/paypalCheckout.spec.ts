@@ -218,8 +218,8 @@ describe('búsqueda inteligente', () => {
     const wrapper = await mountResults({ status: 'done', plan })
     const text = wrapper.text()
 
-    expect(text).toContain('Búsqueda inteligente')
-    expect(text).toContain('Mejor opción')
+    expect(text).toContain('Te busqué esto')
+    expect(text).toContain('La que mejor calza')
     expect(text).toContain('Por qué te lo recomiendo')
     expect(text).toContain('«Ideal para Cálculo I y Física.»')
     expect(text).toContain('Entra en tu presupuesto de $20.00 y te sobran $1.50.')

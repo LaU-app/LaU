@@ -11,9 +11,10 @@ import { IonApp, IonRouterOutlet, useBackButton, useIonRouter } from '@ionic/vue
 import { onMounted, onUnmounted } from 'vue';
 import { startStudyRuntime, stopStudyRuntime } from '@/utils/useStudy';
 import { startCartRuntime, stopCartRuntime } from '@/utils/useCart';
-import { useDarkMode } from '@/utils/useDarkMode';
 import { useSyncQueue } from '@/utils/useSyncQueue';
 import { AuthService } from '@/services/auth';
+import { avisar } from '@/utils/useAvisos';
+import { cuidarBarra } from '@/utils/barraEstado';
 import StudyFloatingIndicator from '@/components/study/StudyFloatingIndicator.vue';
 
 import { App } from '@capacitor/app';
@@ -23,7 +24,16 @@ import { Keyboard, KeyboardResize } from '@capacitor/keyboard';
 import { CapacitorUpdater } from '@capgo/capacitor-updater';
 import { Capacitor } from '@capacitor/core';
 
-if (Capacitor.isNativePlatform()) StatusBar.setOverlaysWebView({ overlay: true });
+if (Capacitor.isNativePlatform()) {
+  StatusBar.setOverlaysWebView({ overlay: true });
+  // En Android sin muesca env(safe-area-inset-top) vale 0 aunque la barra de estado tape la app: se usa su alto
+  // real en dp (el plugin lo devuelve, aunque sus tipos no lo digan) y 24, el habitual, si no lo informa.
+  const raiz = document.documentElement;
+  if (Capacitor.getPlatform() === 'android' && !parseFloat(getComputedStyle(raiz).getPropertyValue('--ion-safe-area-top'))) {
+    raiz.style.setProperty('--ion-safe-area-top', '24px');
+    StatusBar.getInfo().then(({ height }) => height > 0 && raiz.style.setProperty('--ion-safe-area-top', `${height}px`)).catch(() => {});
+  }
+}
 
 const ionRouter = useIonRouter();
 const route = useRoute();
@@ -40,15 +50,11 @@ useBackButton(10, (processNextHandler) => {
   const currentName = route.name || '';
   const currentPath = route.path;
 
-  console.log('Botón atrás presionado. Ruta:', currentPath, 'Nombre:', currentName);
-
   // Verificamos si estamos en una página de salida
   if (exitPages.includes(currentName) || currentPath === '/welcome') {
-    console.log('Cerrando aplicación...');
     App.exitApp();
   } 
   else {
-    console.log('Navegando hacia atrás...');
     if (ionRouter.canGoBack()) {
       ionRouter.back();
     } else {
@@ -57,18 +63,28 @@ useBackButton(10, (processNextHandler) => {
   }
 });
 
-// Inicializar modo oscuro globalmente
-const { initDarkMode } = useDarkMode();
-
 // Inicializar sincronización automática
 useSyncQueue();
-onUnmounted(() => { stopStudyRuntime(); stopCartRuntime(); });
+onUnmounted(() => { stopStudyRuntime(); stopCartRuntime(); window.removeEventListener('lau-sesion-vencida', alVencerSesion); });
+
+let cerrandoSesion = false;
+const alVencerSesion = async () => {
+  if (cerrandoSesion || !AuthService.isAuthenticated()) return;
+  cerrandoSesion = true;
+  const volver = route.fullPath;
+  await AuthService.logout();
+  await router.replace({ path: '/login', query: volver.startsWith('/tabs') ? { siguiente: volver } : {} });
+  avisar('Tu sesión terminó. Volvé a entrar para seguir donde estabas.');
+  cerrandoSesion = false;
+};
 
 onMounted(() => {
-  initDarkMode();
-
+  window.addEventListener('lau-sesion-vencida', alVencerSesion);
   startStudyRuntime();
   startCartRuntime();
+  cuidarBarra(router);
+  // Si estabas en una mesa de estudio, tu lugar se recupera; quien no usa mesas no descarga nada
+  if (localStorage.getItem('lau_mesa')) import('@/utils/mesa/useMesa').then(({ mesas }) => mesas.cargar()).catch(() => {});
 
   // ✨ NUEVO: CONFIGURACIÓN DEL TECLADO ✨
   if (window.Capacitor?.isNativePlatform()) {
@@ -116,18 +132,3 @@ onMounted(() => {
 });
 
 </script>
-
-<style scoped>
-ion-input, 
-ion-textarea, 
-ion-searchbar {
-    caret-color: var(--ion-text-color) !important;
-}
-
-/* Rompemos el Shadow DOM para asegurar que afecte al campo nativo por dentro */
-ion-input::part(native),
-ion-textarea::part(native),
-ion-searchbar::part(search-input) {
-    caret-color: var(--ion-text-color) !important;
-}
-</style>

@@ -23,20 +23,19 @@ function stubApi() {
   cy.intercept('GET', '**/api/chat/unread-count', { body: { success: true, count: 0 } })
   cy.intercept('GET', '**/api/banners/active', { body: { success: true, data: null } })
   cy.intercept('POST', '**/api/realtime/auth', { statusCode: 403, body: { message: 'e2e' } })
+  cy.intercept('GET', '**/api/marketplace/campus-map', { body: { success: true, data: { campuses: [], ferias: [], my_campus_id: null } } })
   cy.intercept('GET', '**/api/marketplace/categories', { body: { success: true, data: categories } })
   cy.intercept('GET', /\/api\/marketplace\/products(\?.*)?$/, { body: { success: true, data: { data: list, current_page: 1, last_page: 1, total: list.length } } }).as('products')
   cy.intercept('GET', '**/api/marketplace/products/5', { body: { success: true, data: mine } }).as('product5')
 }
 
-function open(path: string, { dark = false, glass = false } = {}) {
+function open(path: string, { dark = false } = {}) {
   stubApi()
   cy.visit(path, {
     onBeforeLoad(win) {
       win.localStorage.setItem('auth_token', 'e2e-token')
       win.localStorage.setItem('user', JSON.stringify(me))
       win.localStorage.setItem('darkMode', String(dark))
-      win.localStorage.setItem('lau_glass_mode', String(glass))
-      win.localStorage.setItem('has_seen_glass_banner', 'true')
       win.localStorage.setItem('has_asked_notifications', 'true')
       cy.spy(win.console, 'error').as('consoleError')
       cy.spy(win.console, 'warn').as('consoleWarn')
@@ -84,13 +83,15 @@ const expectSheetOpaque = () => sheet().should($m => {
 })
 const overlayButton = (overlay: string, text: string) => cy.get(overlay, { includeShadowDom: true }).contains('button', text, { includeShadowDom: true })
 
-function expectFabAboveNav() {
+// Desde 768 px la navegación es lateral y no hay barra inferior
+function expectFabClear(conBarra: boolean) {
   fab().then($fab => {
     const box = $fab[0].getBoundingClientRect()
-    cy.get('ion-tab-bar.lau-nav').then($nav => {
+    cy.get(conBarra ? 'ion-tab-bar.lau-barra' : 'aside.lateral').then($nav => {
       const nav = $nav[0].getBoundingClientRect()
       const doc = $fab[0].ownerDocument
-      expect(box.bottom, 'FAB por encima del menú').to.be.at.most(nav.top - 8)
+      if (conBarra) expect(box.bottom, 'FAB por encima del menú').to.be.at.most(nav.top - 8)
+      else expect(box.left, 'FAB fuera de la navegación').to.be.at.least(nav.right)
       expect(box.top, 'dentro de la pantalla').to.be.at.least(0)
       expect(box.right, 'dentro de la pantalla').to.be.at.most(doc.documentElement.clientWidth)
       expect(box.width, 'zona táctil').to.be.at.least(44)
@@ -103,7 +104,11 @@ function expectFabAboveNav() {
 
 function expectLastCardClear() {
   cy.get('.marketplace-page ion-content').filter(':visible').then($c => (($c[0] as any).scrollToBottom(0)))
-  cy.wait(250)
+  // La tarjeta entra con un resorte al verse: se mide cuando ya se asentó
+  cy.get('.product-card').filter(':visible').last().should($card => {
+    expect($card[0].getAnimations().filter(a => a.playState === 'running'), 'tarjeta quieta').to.have.length(0)
+    expect(getComputedStyle($card[0]).opacity).to.equal('1')
+  })
   cy.get('.product-card').filter(':visible').last().then($card => {
     const card = $card[0].getBoundingClientRect()
     fab().then($fab => {
@@ -131,24 +136,21 @@ describe('Marketplace móvil', () => {
 
   for (const [width, height] of [[360, 800], [390, 844], [844, 390], [1024, 768]]) {
     for (const dark of [false, true]) {
-      for (const glass of [false, true]) {
-        it(`FAB visible sobre el menú ${width}×${height} (${dark ? 'oscuro' : 'claro'}, cristal ${glass ? 'sí' : 'no'})`, () => {
-          cy.viewport(width, height)
-          open('/tabs/marketplace', { dark, glass })
-          cy.get('.product-card').should('have.length', list.length)
-          expectFabAboveNav()
-          expectLastCardClear()
-          expectFabAboveNav()
-          if (width === 390 && !glass) cy.screenshot(`market-fab-${dark ? 'dark' : 'light'}`, { capture: 'viewport' })
-        })
-      }
+      it(`FAB visible y sin nada encima ${width}×${height} (${dark ? 'oscuro' : 'claro'})`, () => {
+        cy.viewport(width, height)
+        open('/tabs/marketplace', { dark })
+        cy.get('.product-card').should('have.length', list.length)
+        expectFabClear(width < 768)
+        expectLastCardClear()
+        expectFabClear(width < 768)
+      })
     }
   }
 
   it('con el menú oculto por el teclado el FAB baja y sigue visible', () => {
     open('/tabs/marketplace')
     fab()
-    cy.get('ion-tab-bar.lau-nav').then($nav => $nav[0].classList.add('tab-bar-hidden'))
+    cy.get('ion-tab-bar.lau-barra').then($nav => $nav[0].classList.add('tab-bar-hidden'))
     fab().should($fab => {
       const box = $fab[0].getBoundingClientRect()
       const page = $fab[0].closest('ion-content')!.getBoundingClientRect()

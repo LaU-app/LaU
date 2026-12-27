@@ -37,13 +37,13 @@
               </h1>
               <p class="lead enter" style="--d: 120ms">Registrá tu negocio, recibí el sello de verificado y vendé a estudiantes dentro de su campus.</p>
               <div class="hero-actions enter" style="--d: 220ms">
-                <button class="btn btn-primary btn-lg" @click="start">{{ ctaLabel }}<ion-icon :icon="arrowForward"/></button>
-                <a class="btn btn-ghost btn-lg" :href="MAILTO"><ion-icon :icon="mailOutline"/>Escribinos</a>
+                <button class="btn btn-primary btn-lg" @click="start">{{ ctaLabel }}<ion-icon :icon="arrowForward" aria-hidden="true"/></button>
+                <a class="btn btn-ghost btn-lg" :href="MAILTO"><ion-icon :icon="mailOutline" aria-hidden="true"/>Escribinos</a>
               </div>
               <ul class="trust enter" style="--d: 320ms">
-                <li><ion-icon :icon="shieldCheckmark"/>Verificación legal</li>
-                <li><ion-icon :icon="locationOutline"/>Entregas en campus</li>
-                <li><ion-icon :icon="logoPaypal"/>PayPal opcional</li>
+                <li><ion-icon :icon="shieldCheckmark" aria-hidden="true"/>Verificación legal</li>
+                <li><ion-icon :icon="locationOutline" aria-hidden="true"/>Entregas en campus</li>
+                <li><ion-icon :icon="logoPaypal" aria-hidden="true"/>PayPal opcional</li>
               </ul>
             </div>
 
@@ -81,21 +81,21 @@
               <div class="phone">
                 <div class="screen">
                   <div class="s-top"><img src="/LaU.png" alt=""/><span class="s-avatar"/></div>
-                  <div class="s-search"><ion-icon :icon="searchOutline"/>Busco una calculadora</div>
-                  <div class="s-hint"><ion-icon :icon="sparkles"/>Asistente de compras de LaU</div>
+                  <div class="s-search"><ion-icon :icon="searchOutline" aria-hidden="true"/>Busco una calculadora</div>
+                  <div class="s-hint"><ion-icon :icon="sparkles" aria-hidden="true"/>Asistente de compras de LaU</div>
                   <div class="s-card">
-                    <div class="s-art"><ion-icon :icon="calculatorOutline"/></div>
+                    <div class="s-art"><ion-icon :icon="calculatorOutline" aria-hidden="true"/></div>
                     <b>Calculadora científica</b>
-                    <span class="s-store"><ion-icon :icon="shieldCheckmark"/>Papelería Campus</span>
-                    <span class="s-meta"><ion-icon :icon="locationOutline"/>Entrega en tu campus</span>
-                    <div class="s-actions"><span class="s-btn alt">Apartar</span><span class="s-btn pp"><ion-icon :icon="logoPaypal"/>PayPal</span></div>
+                    <span class="s-store"><ion-icon :icon="shieldCheckmark" aria-hidden="true"/>Papelería Campus</span>
+                    <span class="s-meta"><ion-icon :icon="locationOutline" aria-hidden="true"/>Entrega en tu campus</span>
+                    <div class="s-actions"><span class="s-btn alt">Apartar</span><span class="s-btn pp"><ion-icon :icon="logoPaypal" aria-hidden="true"/>PayPal</span></div>
                   </div>
                 </div>
               </div>
 
-              <div class="chip c-verified"><span class="chip-ic green"><ion-icon :icon="shieldCheckmark"/></span>Comercio verificado</div>
-              <div class="chip c-zone"><span class="chip-ic purple"><ion-icon :icon="locationOutline"/></span>Zona de entrega</div>
-              <div class="chip c-order"><span class="chip-ic warm"><ion-icon :icon="bagCheckOutline"/></span><span><b>Nuevo pedido</b><small>Entrega en el campus</small></span></div>
+              <div class="chip c-verified"><span class="chip-ic green"><ion-icon :icon="shieldCheckmark" aria-hidden="true"/></span>Comercio verificado</div>
+              <div class="chip c-zone"><span class="chip-ic purple"><ion-icon :icon="locationOutline" aria-hidden="true"/></span>Zona de entrega</div>
+              <div class="chip c-order"><span class="chip-ic warm"><ion-icon :icon="bagCheckOutline" aria-hidden="true"/></span><span><b>Nuevo pedido</b><small>Entrega en el campus</small></span></div>
             </div>
           </div>
         </section>
@@ -110,10 +110,10 @@
             <ol class="steps">
               <li v-for="(step, i) in STEPS" :key="step.title" v-reveal class="step" :style="{ '--d': `${i * 120}ms` }">
                 <span class="step-n">0{{ i + 1 }}</span>
-                <span class="step-icon"><ion-icon :icon="step.icon"/></span>
+                <span class="step-icon"><ion-icon :icon="step.icon" aria-hidden="true"/></span>
                 <h3>{{ step.title }}</h3>
                 <p>{{ step.text }}</p>
-                <span v-if="step.tag" class="step-tag"><ion-icon :icon="logoPaypal"/>{{ step.tag }}</span>
+                <span v-if="step.tag" class="step-tag"><ion-icon :icon="logoPaypal" aria-hidden="true"/>{{ step.tag }}</span>
               </li>
             </ol>
           </div>
@@ -162,10 +162,10 @@
                 <div class="convo" aria-hidden="true">
                   <span class="bubble me">Busco audífonos para estudiar</span>
                   <div class="answer">
-                    <span class="answer-head"><ion-icon :icon="sparkles"/>Te recomiendo</span>
+                    <span class="answer-head"><ion-icon :icon="sparkles" aria-hidden="true"/>Te recomiendo</span>
                     <div class="answer-item">
-                      <span class="answer-art"><ion-icon :icon="headsetOutline"/></span>
-                      <span><b>Audífonos con micrófono</b><small><ion-icon :icon="shieldCheckmark"/>Comercio verificado</small></span>
+                      <span class="answer-art"><ion-icon :icon="headsetOutline" aria-hidden="true"/></span>
+                      <span><b>Audífonos con micrófono</b><small><ion-icon :icon="shieldCheckmark" aria-hidden="true"/>Comercio verificado</small></span>
                     </div>
                   </div>
                 </div>
@@ -174,14 +174,14 @@
               <!-- Ferias -->
               <article v-reveal class="tile t-fair" style="--d: 120ms">
                 <div class="awning" aria-hidden="true"/>
-                <span class="tile-ic warm"><ion-icon :icon="megaphoneOutline"/></span>
+                <span class="tile-ic warm"><ion-icon :icon="megaphoneOutline" aria-hidden="true"/></span>
                 <h3>Ferias en la U</h3>
                 <p>Llevá tu stand a ferias dentro del campus, con anuncios en LaU.</p>
               </article>
 
               <!-- Sello -->
               <article v-reveal class="tile t-badge" style="--d: 160ms">
-                <div class="seal" aria-hidden="true"><span class="seal-ring"/><ion-icon :icon="shieldCheckmark"/></div>
+                <div class="seal" aria-hidden="true"><span class="seal-ring"/><ion-icon :icon="shieldCheckmark" aria-hidden="true"/></div>
                 <h3>Sello de confianza</h3>
                 <p>Tu tienda y tus productos llevan el distintivo de Comercio verificado.</p>
               </article>
@@ -194,7 +194,7 @@
                 </div>
                 <div class="orders" aria-hidden="true">
                   <div v-for="o in ORDERS" :key="o.label" class="order">
-                    <span class="order-ic"><ion-icon :icon="o.icon"/></span>
+                    <span class="order-ic"><ion-icon :icon="o.icon" aria-hidden="true"/></span>
                     <span class="order-line"><i :style="{ width: o.w }"/><i/></span>
                     <span class="status" :class="o.tone">{{ o.label }}</span>
                   </div>
@@ -228,19 +228,19 @@
               </div>
               <div class="pay-grid">
                 <article class="pay-card">
-                  <span class="pay-ic"><ion-icon :icon="bagCheckOutline"/></span>
+                  <span class="pay-ic"><ion-icon :icon="bagCheckOutline" aria-hidden="true"/></span>
                   <h3>Apartá y cobrá al entregar</h3>
                   <p>Funciona desde el primer día. El estudiante aparta y paga cuando recibe.</p>
                   <span class="pay-tag">Siempre disponible</span>
                 </article>
                 <article class="pay-card featured">
-                  <span class="pay-ic pp"><ion-icon :icon="logoPaypal"/></span>
+                  <span class="pay-ic pp"><ion-icon :icon="logoPaypal" aria-hidden="true"/></span>
                   <h3>PayPal</h3>
                   <p>Pedilo al registrarte o cuando querás. Es una solicitud aparte.</p>
-                  <span class="pp-button"><ion-icon :icon="logoPaypal"/>Pagar con PayPal</span>
+                  <span class="pp-button"><ion-icon :icon="logoPaypal" aria-hidden="true"/>Pagar con PayPal</span>
                 </article>
                 <article class="pay-card soon">
-                  <span class="pay-ic"><ion-icon :icon="extensionPuzzleOutline"/></span>
+                  <span class="pay-ic"><ion-icon :icon="extensionPuzzleOutline" aria-hidden="true"/></span>
                   <h3>Tu pasarela</h3>
                   <p>Traé la que ya usás o pedinos que sumemos una nueva.</p>
                   <span class="pay-tag soon-tag">Próximamente</span>
@@ -257,12 +257,12 @@
               <h2>Papeles en regla,<br/>sello en tu tienda</h2>
               <ul class="docs">
                 <li v-for="doc in DOCS" :key="doc.name">
-                  <span class="doc-ic"><ion-icon :icon="doc.icon"/></span>
+                  <span class="doc-ic"><ion-icon :icon="doc.icon" aria-hidden="true"/></span>
                   <span><b>{{ doc.name }}</b><small>{{ doc.note }}</small></span>
                 </li>
               </ul>
               <div class="intl">
-                <ion-icon :icon="globeOutline"/>
+                <ion-icon :icon="globeOutline" aria-hidden="true"/>
                 <span><b>¿Tu negocio es de otro país?</b> Registralo con la identificación fiscal de tu país.</span>
               </div>
             </div>
@@ -273,7 +273,7 @@
                 <i/><i/><i/><i class="short"/>
                 <span class="paper-sign"/>
               </div>
-              <div class="stamp"><ion-icon :icon="shieldCheckmark"/><span>Comercio<br/>verificado</span></div>
+              <div class="stamp"><ion-icon :icon="shieldCheckmark" aria-hidden="true"/><span>Comercio<br/>verificado</span></div>
             </div>
           </div>
         </section>
@@ -288,7 +288,7 @@
             <div class="faq">
               <div v-for="(faq, i) in FAQ" :key="faq.q" v-reveal class="faq-item" :class="{ open: openFaq === i }" :style="{ '--d': `${i * 50}ms` }">
                 <button class="faq-q" :aria-expanded="openFaq === i" @click="openFaq = openFaq === i ? null : i">
-                  {{ faq.q }}<span class="faq-plus"><ion-icon :icon="addOutline"/></span>
+                  {{ faq.q }}<span class="faq-plus"><ion-icon :icon="addOutline" aria-hidden="true"/></span>
                 </button>
                 <div class="faq-a"><p>{{ faq.a }}</p></div>
               </div>
@@ -305,8 +305,8 @@
               <h2>Nos vemos en La&nbsp;U</h2>
               <p>Registrá tu negocio y empezá a vender en el campus.</p>
               <div class="cta-actions">
-                <button class="btn btn-light btn-lg" @click="start">{{ ctaLabel }}<ion-icon :icon="arrowForward"/></button>
-                <a class="btn btn-outline-light btn-lg" :href="MAILTO"><ion-icon :icon="mailOutline"/>{{ EMAIL }}</a>
+                <button class="btn btn-light btn-lg" @click="start">{{ ctaLabel }}<ion-icon :icon="arrowForward" aria-hidden="true"/></button>
+                <a class="btn btn-outline-light btn-lg" :href="MAILTO"><ion-icon :icon="mailOutline" aria-hidden="true"/>{{ EMAIL }}</a>
               </div>
             </div>
           </div>
@@ -496,9 +496,9 @@ onMounted(() => {
   --bl-muted: #6e6d7a;
   --bl-faint: #a09fab;
   --bl-border: rgba(20, 20, 22, .08);
-  --bl-purple: #8a2be2;
-  --bl-purple-ink: #6b1fc4;
-  --bl-purple-soft: rgba(138, 43, 226, .08);
+  --bl-purple: var(--lau-accion);
+  --bl-purple-ink: #1f4ec4;
+  --bl-purple-soft: rgba(var(--lau-accion-rgb), .08);
   --bl-blue: #2853e0;
   --bl-warm: #ff8a3d;
   --bl-warm-ink: #c85a12;
@@ -506,15 +506,15 @@ onMounted(() => {
   --bl-green: #76d26b;
   --bl-green-ink: #2d8024;
   --bl-green-soft: rgba(118, 210, 107, .16);
-  --bl-shadow: 0 1px 2px rgba(20, 20, 22, .04), 0 24px 48px -32px rgba(60, 20, 120, .28);
+  --bl-shadow: 0 1px 2px rgba(20, 20, 22, .04), 0 24px 48px -32px rgba(20,48,120, .28);
   /* Campus isométrico */
-  --plate-top: #fdfbff; --plate-l: #e7ddf8; --plate-r: #d6c6f2;
-  --walk: #f0e8fc; --lawn: #dcf1d3; --tree: #8fd685; --tree-shadow: rgba(60, 20, 120, .08);
-  --lilac-top: #ffffff; --lilac-l: #ece3fb; --lilac-r: #dccdf5;
-  --purple-top: #b98af5; --purple-l: #8a2be2; --purple-r: #6b1fc4;
+  --plate-top: #fdfbff; --plate-l: #dde5f8; --plate-r: #c6d2f2;
+  --walk: #e8eefc; --lawn: #dcf1d3; --tree: #8fd685; --tree-shadow: rgba(20,48,120, .08);
+  --lilac-top: #ffffff; --lilac-l: #e3eafb; --lilac-r: #cdd8f5;
+  --purple-top: #8aa8f5; --purple-l: var(--lau-accion); --purple-r: #1f4ec4;
   --warm-top: #ffd6b3; --warm-l: #ff9a57; --warm-r: #ea7631;
   --floor: rgba(255, 255, 255, .55);
-  --map-bg: #f3eefb; --map-road: #ffffff; --map-campus: #e4d7f8; --map-bldg: #c9b0f2;
+  --map-bg: #eef2fb; --map-road: #ffffff; --map-campus: #d7e0f8; --map-bldg: #b0c3f2;
 }
 .ion-palette-dark .business-landing {
   --bl-bg: #111013;
@@ -524,9 +524,9 @@ onMounted(() => {
   --bl-muted: #b2b1bd;
   --bl-faint: #85848f;
   --bl-border: rgba(255, 255, 255, .09);
-  --bl-purple: #b57cff;
-  --bl-purple-ink: #c9a2ff;
-  --bl-purple-soft: rgba(181, 124, 255, .13);
+  --bl-purple: #7ca1ff;
+  --bl-purple-ink: #a2bcff;
+  --bl-purple-soft: rgba(124,161,255, .13);
   --bl-blue: #87a5ff;
   --bl-warm: #ff9a52;
   --bl-warm-ink: #ffb07a;
@@ -534,13 +534,13 @@ onMounted(() => {
   --bl-green-ink: #90dc83;
   --bl-green-soft: rgba(118, 210, 107, .13);
   --bl-shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 24px 48px -30px rgba(0, 0, 0, .7);
-  --plate-top: #26222f; --plate-l: #1b1823; --plate-r: #15131b;
+  --plate-top: #26222f; --plate-l: #181b23; --plate-r: #15131b;
   --walk: #312b3d; --lawn: #22392a; --tree: #4f9a49; --tree-shadow: rgba(0, 0, 0, .3);
   --lilac-top: #3d364c; --lilac-l: #2d2839; --lilac-r: #24202e;
-  --purple-top: #a874f0; --purple-l: #7a26cf; --purple-r: #5c1aa6;
+  --purple-top: #7497f0; --purple-l: #2656cf; --purple-r: #1a42a6;
   --warm-top: #ffc79c; --warm-l: #f08746; --warm-r: #cf6728;
   --floor: rgba(255, 255, 255, .16);
-  --map-bg: #201d27; --map-road: #2f2a3a; --map-campus: #2d2640; --map-bldg: #4a3b6a;
+  --map-bg: #201d27; --map-road: #2f2a3a; --map-campus: #262d40; --map-bldg: #3b486a;
 }
 .business-landing ion-content { --background: var(--bl-bg); --color: var(--bl-text); }
 .page { overflow-x: clip; color: var(--bl-text); }
@@ -551,21 +551,21 @@ onMounted(() => {
 .btn ion-icon { font-size: 19px; }
 .btn-lg { min-height: 54px; padding: 0 26px; font-size: 16px; }
 .btn-sm { min-height: 40px; padding: 0 16px; font-size: 13px; }
-.btn-primary { background: linear-gradient(135deg, #9a3cf0, #6b1fc4); color: #fff; box-shadow: 0 14px 30px -14px rgba(107, 31, 196, .85), inset 0 1px 0 rgba(255, 255, 255, .25); }
-.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 20px 36px -14px rgba(107, 31, 196, .95), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn-primary { background: linear-gradient(135deg, #3c6ff0, #1f4ec4); color: #fff; box-shadow: 0 14px 30px -14px rgba(31,78,196, .85), inset 0 1px 0 rgba(255, 255, 255, .25); }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 20px 36px -14px rgba(31,78,196, .95), inset 0 1px 0 rgba(255, 255, 255, .25); }
 .btn-primary ion-icon { transition: transform .25s ease; }
 .btn-primary:hover ion-icon { transform: translateX(3px); }
 .btn-ghost { background: var(--bl-surface); color: var(--bl-text); border: 1px solid var(--bl-border); box-shadow: var(--bl-shadow); }
 .btn-ghost:hover { transform: translateY(-2px); }
 .btn-ghost ion-icon { color: var(--bl-purple); }
-.btn-light { background: #fff; color: #3d0c80; box-shadow: 0 16px 30px -16px rgba(0, 0, 0, .5); }
+.btn-light { background: #fff; color: #0c2d80; box-shadow: 0 16px 30px -16px rgba(0, 0, 0, .5); }
 .btn-light:hover { transform: translateY(-2px); }
 .btn-outline-light { background: rgba(255, 255, 255, .08); color: #fff; border: 1px solid rgba(255, 255, 255, .3); }
 .btn-outline-light:hover { background: rgba(255, 255, 255, .16); }
 .narrow-only { display: none; }
 
 /* ---------- Navegación ---------- */
-.nav { position: sticky; top: 0; z-index: 30; padding-top: env(safe-area-inset-top); transition: background-color .3s ease, box-shadow .3s ease; }
+.nav { position: sticky; top: 0; z-index: 30; padding-top: var(--ion-safe-area-top, 0px); transition: background-color .3s ease, box-shadow .3s ease; }
 .nav.scrolled { background: color-mix(in srgb, var(--bl-bg) 80%, transparent); backdrop-filter: saturate(1.5) blur(16px); -webkit-backdrop-filter: saturate(1.5) blur(16px); box-shadow: 0 1px 0 var(--bl-border); }
 .nav-inner { max-width: 1160px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; gap: 20px; }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--bl-muted); font-size: 13px; font-weight: 700; }
@@ -579,10 +579,10 @@ onMounted(() => {
 .hero { position: relative; margin-top: -70px; padding: 118px 0 72px; }
 .hero-bg { position: absolute; inset: 0; overflow: hidden; pointer-events: none; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
 .glow { position: absolute; border-radius: 50%; filter: blur(80px); animation: drift 20s ease-in-out infinite alternate; }
-.g1 { width: 560px; height: 560px; left: -180px; top: -200px; background: rgba(138, 43, 226, .32); }
+.g1 { width: 560px; height: 560px; left: -180px; top: -200px; background: rgba(var(--lau-accion-rgb), .32); }
 .g2 { width: 480px; height: 480px; right: -140px; top: 60px; background: rgba(255, 138, 61, .22); animation-duration: 24s; animation-delay: -8s; }
 .g3 { width: 420px; height: 420px; left: 35%; bottom: -260px; background: rgba(40, 83, 224, .16); animation-duration: 28s; animation-delay: -14s; }
-.ion-palette-dark .g1 { background: rgba(138, 43, 226, .4); }
+.ion-palette-dark .g1 { background: rgba(var(--lau-accion-rgb), .4); }
 .ion-palette-dark .g2 { background: rgba(255, 138, 61, .14); }
 @keyframes drift { 50% { transform: translate(40px, 30px) scale(1.08); } 100% { transform: translate(-30px, 50px) scale(.95); } }
 .ribbon { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -594,7 +594,7 @@ onMounted(() => {
 .hero-inner { position: relative; max-width: 1160px; margin: 0 auto; padding: 0 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 32px; align-items: center; }
 .hero h1 { font-size: clamp(44px, 6.4vw, 86px); line-height: .98; font-weight: 800; letter-spacing: -.055em; color: var(--bl-text); text-wrap: balance; }
 .la-u-wrap { position: relative; display: inline-block; white-space: nowrap; }
-.la-u { background: linear-gradient(100deg, #9a3cf0 10%, #6b1fc4 45%, #ff8a3d 95%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
+.la-u { background: linear-gradient(100deg, #3c6ff0 10%, #1f4ec4 45%, #ff8a3d 95%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: .04em; }
 .la-u-wrap svg { position: absolute; left: .02em; width: 100%; bottom: -.14em; height: auto; overflow: visible; transform-origin: left center; animation: swoosh .9s cubic-bezier(.6, 0, .2, 1) .8s both; }
 @keyframes swoosh { from { transform: scaleX(0); opacity: 0; } }
 .la-u-wrap path { fill: none; stroke: var(--bl-warm); stroke-width: 6; stroke-linecap: round; }
@@ -608,7 +608,7 @@ onMounted(() => {
 
 /* Composición visual: todo se escala con el ancho del contenedor (cqw) */
 .hero-visual { position: relative; width: 100%; max-width: 620px; justify-self: end; aspect-ratio: 1 / .86; container-type: inline-size; animation: enter 1.1s cubic-bezier(.2, .8, .2, 1) .2s both; }
-.campus { position: absolute; top: 0; right: -2%; width: 94%; height: auto; overflow: visible; filter: drop-shadow(0 30px 40px rgba(60, 20, 120, .18)); }
+.campus { position: absolute; top: 0; right: -2%; width: 94%; height: auto; overflow: visible; filter: drop-shadow(0 30px 40px rgba(20,48,120, .18)); }
 .ion-palette-dark .campus { filter: drop-shadow(0 30px 40px rgba(0, 0, 0, .5)); }
 .campus polygon, .campus ellipse { stroke-linejoin: round; }
 .plate-top { fill: var(--plate-top); stroke: var(--plate-top); stroke-width: 8; }
@@ -617,7 +617,7 @@ onMounted(() => {
 .walk { fill: var(--walk); }
 .lawn { fill: var(--lawn); stroke: var(--lawn); stroke-width: 6; }
 .plaza { fill: var(--walk); }
-.zone { fill: rgba(138, 43, 226, .07); stroke: var(--bl-purple); stroke-width: 1.6; stroke-dasharray: 5 5; }
+.zone { fill: rgba(var(--lau-accion-rgb), .07); stroke: var(--bl-purple); stroke-width: 1.6; stroke-dasharray: 5 5; }
 .zone-pulse { fill: none; stroke-dasharray: none; stroke-width: 1.2; transform-box: fill-box; transform-origin: center; animation: ring 3.2s ease-out infinite; }
 @keyframes ring { from { transform: scale(.7); opacity: .8; } to { transform: scale(1.35); opacity: 0; } }
 .route { fill: none; stroke: var(--bl-warm); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 7; animation: march 1.2s linear infinite; }
@@ -639,7 +639,7 @@ onMounted(() => {
 .pin circle { fill: #fff; }
 @keyframes hover { 50% { transform: translateY(-6px); } }
 
-.phone { position: absolute; left: 0; bottom: 0; width: 35cqw; aspect-ratio: 9 / 18.6; padding: 1.5cqw; border-radius: 6.4cqw; background: #121116; box-shadow: 0 40px 70px -30px rgba(40, 10, 90, .6), inset 0 0 0 .35cqw #2c2934; transform: rotate(-5deg); animation: float 7s ease-in-out infinite; }
+.phone { position: absolute; left: 0; bottom: 0; width: 35cqw; aspect-ratio: 9 / 18.6; padding: 1.5cqw; border-radius: 6.4cqw; background: #121116; box-shadow: 0 40px 70px -30px rgba(10,33,90, .6), inset 0 0 0 .35cqw #2c2934; transform: rotate(-5deg); animation: float 7s ease-in-out infinite; }
 .ion-palette-dark .phone { background: #0b0a0d; box-shadow: 0 40px 70px -30px rgba(0, 0, 0, .8), inset 0 0 0 .35cqw #3b3746, 0 0 0 1px rgba(255, 255, 255, .1); }
 @keyframes float { 50% { transform: rotate(-5deg) translateY(-1.6cqw); } }
 .phone::before { content: ''; position: absolute; top: 3.2cqw; left: 50%; width: 11cqw; height: 3cqw; margin-left: -5.5cqw; border-radius: 2cqw; background: #000; z-index: 2; }
@@ -651,7 +651,7 @@ onMounted(() => {
 .s-search ion-icon { font-size: 2.4cqw; }
 .s-hint { display: flex; align-items: center; gap: .8cqw; font-weight: 700; color: var(--bl-purple); font-size: 1.7cqw; }
 .s-card { display: flex; flex-direction: column; gap: .7cqw; padding: 1.8cqw; border-radius: 3.4cqw; background: var(--bl-surface); border: 1px solid var(--bl-border); }
-.s-art { height: 15cqw; border-radius: 2.4cqw; display: grid; place-items: center; background: linear-gradient(135deg, rgba(138, 43, 226, .16), rgba(255, 138, 61, .16)); color: var(--bl-purple); font-size: 7cqw; margin-bottom: .6cqw; }
+.s-art { height: 15cqw; border-radius: 2.4cqw; display: grid; place-items: center; background: linear-gradient(135deg, rgba(var(--lau-accion-rgb), .16), rgba(255, 138, 61, .16)); color: var(--bl-purple); font-size: 7cqw; margin-bottom: .6cqw; }
 .s-card b { font-size: 2.2cqw; letter-spacing: -.02em; }
 .s-store { display: inline-flex; align-items: center; gap: .6cqw; color: var(--bl-green-ink); font-weight: 700; font-size: 1.7cqw; }
 .s-meta { display: inline-flex; align-items: center; gap: .6cqw; color: var(--bl-muted); font-size: 1.7cqw; }
@@ -660,7 +660,7 @@ onMounted(() => {
 .s-btn.alt { background: var(--bl-purple-soft); color: var(--bl-purple); }
 .s-btn.pp { background: #ffc439; color: #003087; }
 
-.chip { position: absolute; z-index: 3; display: flex; align-items: center; gap: 1.6cqw; padding: 1.4cqw 2.2cqw 1.4cqw 1.4cqw; border-radius: 99px; background: color-mix(in srgb, var(--bl-surface) 90%, transparent); border: 1px solid var(--bl-border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 18px 36px -20px rgba(40, 10, 90, .45); font-size: clamp(10px, 2.2cqw, 14px); font-weight: 700; color: var(--bl-text); white-space: nowrap; }
+.chip { position: absolute; z-index: 3; display: flex; align-items: center; gap: 1.6cqw; padding: 1.4cqw 2.2cqw 1.4cqw 1.4cqw; border-radius: 99px; background: color-mix(in srgb, var(--bl-surface) 90%, transparent); border: 1px solid var(--bl-border); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 18px 36px -20px rgba(10,33,90, .45); font-size: clamp(10px, 2.2cqw, 14px); font-weight: 700; color: var(--bl-text); white-space: nowrap; }
 .chip > span:last-child:not(.chip-ic) { display: grid; gap: .2cqw; }
 .chip small { font-size: .82em; font-weight: 600; color: var(--bl-muted); }
 .chip-ic { width: clamp(22px, 5cqw, 32px); height: clamp(22px, 5cqw, 32px); border-radius: 50%; display: grid; place-items: center; font-size: clamp(12px, 2.8cqw, 18px); color: #fff; }
@@ -686,7 +686,7 @@ onMounted(() => {
 .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; list-style: none; padding: 0; margin: 0; }
 .step { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 30px 28px 32px; border-radius: 30px; background: var(--bl-surface); border: 1px solid var(--bl-border); box-shadow: var(--bl-shadow); overflow: hidden; }
 .step-n { position: absolute; top: 14px; right: 22px; font-size: 76px; line-height: 1; font-weight: 800; letter-spacing: -.06em; color: transparent; -webkit-text-stroke: 1.5px color-mix(in srgb, var(--bl-purple) 28%, transparent); }
-.step-icon { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; font-size: 26px; color: #fff; background: linear-gradient(135deg, #9a3cf0, #6b1fc4); box-shadow: 0 12px 24px -12px rgba(107, 31, 196, .8); margin-bottom: 18px; }
+.step-icon { width: 54px; height: 54px; border-radius: 18px; display: grid; place-items: center; font-size: 26px; color: #fff; background: linear-gradient(135deg, #3c6ff0, #1f4ec4); box-shadow: 0 12px 24px -12px rgba(31,78,196, .8); margin-bottom: 18px; }
 .step:nth-child(2) .step-icon { background: linear-gradient(135deg, #8fdc85, #3fa535); box-shadow: 0 12px 24px -12px rgba(45, 128, 36, .7); }
 .step:nth-child(3) .step-icon { background: linear-gradient(135deg, #ffad6e, #ef7a2e); box-shadow: 0 12px 24px -12px rgba(200, 90, 18, .7); }
 .step h3 { font-size: 26px; letter-spacing: -.035em; }
@@ -712,7 +712,7 @@ onMounted(() => {
 .road.thin { stroke-width: 8; }
 .map-campus { fill: var(--map-campus); }
 .map-bldg { fill: var(--map-bldg); }
-.map-ring { fill: rgba(138, 43, 226, .06); stroke: var(--bl-purple); stroke-width: 1.5; stroke-dasharray: 5 5; transform-box: fill-box; transform-origin: center; animation: ring-soft 3.4s ease-in-out infinite; animation-delay: var(--d); }
+.map-ring { fill: rgba(var(--lau-accion-rgb), .06); stroke: var(--bl-purple); stroke-width: 1.5; stroke-dasharray: 5 5; transform-box: fill-box; transform-origin: center; animation: ring-soft 3.4s ease-in-out infinite; animation-delay: var(--d); }
 @keyframes ring-soft { 50% { transform: scale(1.08); } }
 .map-pin { animation: hover 3s ease-in-out infinite; animation-delay: var(--d); }
 .map-pin path { fill: var(--bl-purple); }
@@ -721,7 +721,7 @@ onMounted(() => {
 
 .convo { margin-top: auto; display: grid; gap: 10px; }
 .bubble { width: fit-content; max-width: 88%; padding: 10px 14px; border-radius: 18px; font-size: 14px; font-weight: 600; line-height: 1.35; }
-.bubble.me { justify-self: end; background: linear-gradient(135deg, #9a3cf0, #6b1fc4); color: #fff; border-bottom-right-radius: 6px; }
+.bubble.me { justify-self: end; background: linear-gradient(135deg, #3c6ff0, #1f4ec4); color: #fff; border-bottom-right-radius: 6px; }
 .bubble.them { background: var(--bl-bg); color: var(--bl-text); border: 1px solid var(--bl-border); border-bottom-left-radius: 6px; }
 .answer { display: grid; gap: 8px; max-width: 360px; padding: 12px; border-radius: 20px; background: var(--bl-bg); border: 1px solid var(--bl-border); }
 .answer-head { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--bl-purple); }
@@ -731,11 +731,11 @@ onMounted(() => {
 .answer-item > span:last-child { display: grid; gap: 2px; min-width: 0; }
 .answer-item b { font-size: 14px; }
 .answer-item small { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 700; color: var(--bl-green-ink); }
-.answer-art { width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; font-size: 22px; color: var(--bl-purple); background: linear-gradient(135deg, rgba(138, 43, 226, .14), rgba(255, 138, 61, .14)); }
+.answer-art { width: 42px; height: 42px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; font-size: 22px; color: var(--bl-purple); background: linear-gradient(135deg, rgba(var(--lau-accion-rgb), .14), rgba(255, 138, 61, .14)); }
 
 .t-fair { padding-top: 58px; }
-.awning { position: absolute; top: 0; left: 0; right: 0; height: 34px; background: repeating-linear-gradient(90deg, var(--bl-warm) 0 28px, #9a3cf0 28px 56px); -webkit-mask: radial-gradient(14px 12px at 14px 22px, #000 98%, transparent) 0 0 / 28px 100% repeat-x, linear-gradient(#000, #000) 0 0 / 100% 22px no-repeat; mask: radial-gradient(14px 12px at 14px 22px, #000 98%, transparent) 0 0 / 28px 100% repeat-x, linear-gradient(#000, #000) 0 0 / 100% 22px no-repeat; }
-.ion-palette-dark .awning { background: repeating-linear-gradient(90deg, #e07a38 0 28px, #7a26cf 28px 56px); }
+.awning { position: absolute; top: 0; left: 0; right: 0; height: 34px; background: repeating-linear-gradient(90deg, var(--bl-warm) 0 28px, #3c6ff0 28px 56px); -webkit-mask: radial-gradient(14px 12px at 14px 22px, #000 98%, transparent) 0 0 / 28px 100% repeat-x, linear-gradient(#000, #000) 0 0 / 100% 22px no-repeat; mask: radial-gradient(14px 12px at 14px 22px, #000 98%, transparent) 0 0 / 28px 100% repeat-x, linear-gradient(#000, #000) 0 0 / 100% 22px no-repeat; }
+.ion-palette-dark .awning { background: repeating-linear-gradient(90deg, #e07a38 0 28px, #2656cf 28px 56px); }
 .t-fair .tile-ic { margin: 0 0 6px; }
 
 .t-badge { background: radial-gradient(120% 90% at 50% 0%, var(--bl-green-soft), transparent 60%), var(--bl-surface); }
@@ -765,11 +765,11 @@ onMounted(() => {
 @keyframes typing { 0%, 60%, 100% { transform: none; opacity: .5; } 30% { transform: translateY(-4px); opacity: 1; } }
 
 /* ---------- Pagos ---------- */
-.pay-panel { position: relative; overflow: hidden; padding: 56px 48px; border-radius: 40px; background: linear-gradient(150deg, #2a0d5c 0%, #1a0838 60%, #120628 100%); color: #fff; box-shadow: 0 40px 80px -40px rgba(42, 13, 92, .8); }
+.pay-panel { position: relative; overflow: hidden; padding: 56px 48px; border-radius: 40px; background: linear-gradient(150deg, #0d235c 0%, #081638 60%, #061028 100%); color: #fff; box-shadow: 0 40px 80px -40px rgba(13,35,92, .8); }
 .ion-palette-dark .pay-panel { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
 .pay-glow { position: absolute; inset: 0; pointer-events: none; }
 .pay-glow i { position: absolute; border-radius: 50%; filter: blur(70px); }
-.pay-glow i:first-child { width: 420px; height: 420px; left: -120px; top: -180px; background: rgba(154, 60, 240, .55); }
+.pay-glow i:first-child { width: 420px; height: 420px; left: -120px; top: -180px; background: rgba(60,111,240, .55); }
 .pay-glow i:last-child { width: 360px; height: 360px; right: -100px; bottom: -200px; background: rgba(255, 138, 61, .3); }
 .pay-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: 36px; }
 .pay-head h2 { color: #fff; }
@@ -830,7 +830,7 @@ onMounted(() => {
 
 /* ---------- CTA final ---------- */
 .section.last { padding-bottom: 40px; }
-.cta { position: relative; overflow: hidden; display: grid; justify-items: start; gap: 16px; padding: 72px 56px; border-radius: 40px; background: linear-gradient(135deg, #9a3cf0 0%, #6b1fc4 55%, #4a1394 100%); color: #fff; box-shadow: 0 40px 80px -40px rgba(107, 31, 196, .9); }
+.cta { position: relative; overflow: hidden; display: grid; justify-items: start; gap: 16px; padding: 72px 56px; border-radius: 40px; background: linear-gradient(135deg, #3c6ff0 0%, #1f4ec4 55%, #133894 100%); color: #fff; box-shadow: 0 40px 80px -40px rgba(31,78,196, .9); }
 .cta-bg { position: absolute; inset: 0; pointer-events: none; }
 .cta-bg i { position: absolute; border-radius: 50%; filter: blur(60px); }
 .cta-bg i:first-child { width: 380px; height: 380px; right: 10%; top: -220px; background: rgba(255, 138, 61, .45); }

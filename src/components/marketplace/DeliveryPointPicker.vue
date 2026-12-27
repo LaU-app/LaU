@@ -1,8 +1,8 @@
 <template>
   <div class="dpp">
     <p v-if="!campus" class="dpp-hint"><ion-icon :icon="schoolOutline" aria-hidden="true"/>Elegí el campus primero.</p>
-    <p v-else-if="!center" class="dpp-hint"><ion-icon :icon="mapOutline" aria-hidden="true"/>Este campus todavía no está en el mapa. Describí el punto de entrega abajo.</p>
-    <p v-else-if="status === 'off'" class="dpp-hint"><ion-icon :icon="mapOutline" aria-hidden="true"/>El mapa no está disponible. Describí el punto de entrega abajo.</p>
+    <p v-else-if="!center" class="dpp-hint"><ion-icon :icon="mapOutline" aria-hidden="true"/>Este campus todavía no está en el mapa. Con escribir el punto arriba alcanza.</p>
+    <p v-else-if="status === 'off'" class="dpp-hint"><ion-icon :icon="mapOutline" aria-hidden="true"/>El mapa no está disponible. Con escribir el punto arriba alcanza.</p>
 
     <template v-else>
       <div class="dpp-map" :class="{ 'is-disabled': disabled }">
@@ -44,7 +44,7 @@ const props = withDefaults(defineProps<{
 }>(), { disabled: false })
 const emit = defineEmits<{ 'update:modelValue': [value: { lat: number; lng: number } | null] }>()
 
-const PIN_COLOR = '#7b32d9'
+const PIN_COLOR = '#3261d9'
 
 const host = ref<HTMLDivElement | null>(null)
 const status = ref<'loading' | 'ready' | 'off'>(hasMapsKey() ? 'loading' : 'off')
@@ -271,19 +271,19 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .dpp { display: grid; gap: 10px; }
-.dpp-hint { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 14px; border: 1px dashed var(--study-border, rgba(20,20,22,.08)); border-radius: 16px; background: var(--study-bg, #f7f7f4); color: var(--study-muted, #6e6d7a); font-size: 12px; line-height: 18px; }
-.dpp-hint ion-icon { flex-shrink: 0; margin-top: 1px; font-size: 16px; color: var(--study-purple, #7b32d9); }
-.dpp-map { position: relative; height: 220px; overflow: hidden; isolation: isolate; border: 1px solid var(--study-border, rgba(20,20,22,.08)); border-radius: 18px; background: var(--study-track, #efede7); }
+.dpp-hint { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--lau-superficie-2); color: var(--lau-tinta-2); font-size: 0.9375rem; line-height: 1.35; }
+.dpp-hint ion-icon { flex-shrink: 0; margin-top: 1px; font-size: 16px; color: var(--study-purple); }
+.dpp-map { position: relative; height: 220px; overflow: hidden; isolation: isolate; border: 1px solid var(--study-border); border-radius: 18px; background: var(--study-track); }
 .dpp-canvas { position: absolute; inset: 0; }
-.dpp-loading { position: absolute; inset: 0; z-index: 1; background: var(--study-track, #efede7); animation: dpp-pulse 1.4s ease-in-out infinite; pointer-events: none; }
-.dpp-tip { position: absolute; left: 50%; bottom: 10px; z-index: 1; max-width: calc(100% - 20px); padding: 6px 12px; border-radius: 999px; background: rgba(20,20,22,.72); color: #fff; font-size: 11px; font-weight: 700; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateX(-50%); pointer-events: none; }
+.dpp-loading { position: absolute; inset: 0; z-index: 1; background: var(--study-track); animation: dpp-pulse 1.4s ease-in-out infinite; pointer-events: none; }
+.dpp-tip { position: absolute; left: 50%; bottom: 10px; z-index: 1; max-width: calc(100% - 20px); padding: 6px 12px; border-radius: 999px; background: rgba(20,20,22,.72); color: #fff; font-size: 0.875rem; font-weight: 650; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateX(-50%); pointer-events: none; }
 .dpp-map.is-disabled { opacity: .7; }
-.dpp-msg { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--study-orange, #f97316); font-size: 12px; font-weight: 600; line-height: 17px; }
+.dpp-msg { display: flex; align-items: flex-start; gap: 6px; margin: 0; color: var(--lau-peligro); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; }
 .dpp-msg ion-icon { flex-shrink: 0; margin-top: 1px; font-size: 15px; }
 .dpp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.dpp-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--study-border, rgba(20,20,22,.08)); border-radius: 999px; background: var(--study-surface, #fff); color: var(--study-text, #141416); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
-.dpp-btn ion-icon { font-size: 17px; color: var(--study-purple, #7b32d9); }
-.dpp-btn.is-ghost { background: transparent; color: var(--study-muted, #6e6d7a); }
+.dpp-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 16px; border: 1.5px solid var(--lau-linea-fuerte); border-radius: 999px; background: var(--study-surface); color: var(--study-text); font: inherit; font-weight: 600; cursor: pointer; }
+.dpp-btn ion-icon { font-size: 17px; color: var(--study-purple); }
+.dpp-btn.is-ghost { background: transparent; color: var(--study-muted); }
 .dpp-btn.is-ghost ion-icon { color: inherit; }
 .dpp-btn:disabled { opacity: .5; cursor: default; }
 @keyframes dpp-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .5; } }

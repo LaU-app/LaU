@@ -1,249 +1,40 @@
 <template>
-    <ion-item :class="['notification-item', { 'unread': !notification.read_at }]" @click="handleNotificationClick"
-        button>
-        <!-- Avatar del usuario que generó la notificación -->
-        <ion-avatar slot="start">
-            <img v-if="notification.from_user_data?.imagen_url" :src="notification.from_user_data.imagen_url"
-                :alt="notification.from_user_data?.name || 'Usuario'" loading="lazy" @error="handleImageError" />
-            <ion-icon v-else :icon="personCircle" size="large"></ion-icon>
-        </ion-avatar>
-
-        <!-- Contenido de la notificación -->
-        <ion-label class="notification-content">
-            <div class="notification-header">
-                <h3>
-                    <span class="username">{{ notification.from_user_data?.name || 'Usuario' }}</span>
-                    <ion-badge v-if="notification.from_user_data?.insignia"
-                        :color="getBadgeColor(notification.from_user_data.insignia)" class="user-badge">
-                        {{ notification.from_user_data.insignia }}
-                    </ion-badge>
-                </h3>
-                <ion-text color="medium" class="time-ago">
-                    {{ notification.time_ago }}
-                </ion-text>
-            </div>
-
-            <p class="notification-message">{{ notification.message }}</p>
-
-            <!-- Indicador de no leída -->
-            <ion-badge v-if="!notification.read_at" color="primary" class="unread-badge">
-                Nuevo
-            </ion-badge>
-        </ion-label>
-
-        <!-- Thumbnail del post relacionado (si existe) -->
-        <ion-thumbnail v-if="notification.post_data?.imagen_url" slot="end" class="post-thumbnail">
-            <img :src="notification.post_data.imagen_url" :alt="notification.post_data.titulo || 'Post'"
-                loading="lazy" @error="handlePostImageError" />
-        </ion-thumbnail>
-
-        <!-- Icono según el tipo de notificación -->
-        <div slot="end" class="notification-icon">
-            <ion-icon :icon="getNotificationIcon(notification.type)" :color="getNotificationColor(notification.type)"
-                size="large" />
-        </div>
-    </ion-item>
+  <li class="aviso" :class="{ 'es-nuevo': !notification.read_at }">
+    <button type="button" class="aviso__abrir" @click="$emit('abrir', notification)">
+      <span class="aviso__foto"><Retrato :user="notification.from_user_data" :lado="44" /><span :class="`es-${notification.type}`"><ion-icon :icon="icono" aria-hidden="true" /></span></span>
+      <span class="aviso__datos"><span v-if="!notification.read_at" class="solo-lector">Sin leer. </span><span><strong>{{ notification.from_user_data?.name || 'Alguien' }}</strong> {{ textoDeAviso(notification) }}</span>
+        <q v-if="notification.data?.comment_preview">{{ notification.data.comment_preview }}</q><small v-else-if="notification.post_data?.titulo">{{ notification.post_data.titulo }}</small>
+        <time :datetime="notification.created_at">{{ hace(notification.created_at) }}</time></span>
+    </button>
+    <button type="button" class="lau-icono" :aria-label="`Borrar aviso de ${notification.from_user_data?.name || 'alguien'}`" @click="$emit('borrar', notification)"><ion-icon :icon="close" aria-hidden="true" /></button>
+  </li>
 </template>
 
 <script setup>
-import { IonItem, IonAvatar, IonLabel, IonThumbnail, IonIcon, IonBadge, IonText } from '@ionic/vue';
-import { heart, chatbubble, personAdd, personCircle } from 'ionicons/icons';
-import { useRouter } from 'vue-router';
+import { computed } from 'vue'
+import { IonIcon } from '@ionic/vue'
+import { at, chatbubble, checkmark, close, heart, people, person } from 'ionicons/icons'
+import Retrato from './lau/Retrato.vue'
+import { textoDeAviso } from '@/utils/avisos'
+import { hace } from '@/utils/formato'
 
-const props = defineProps({
-    notification: {
-        type: Object,
-        required: true
-    }
-});
-
-const emit = defineEmits(['read', 'click']);
-
-const router = useRouter();
-
-// Obtener icono según el tipo de notificación
-const getNotificationIcon = (type) => {
-    const icons = {
-        like: heart,
-        comment: chatbubble,
-        follow: personAdd
-    };
-    return icons[type] || chatbubble;
-};
-
-// Obtener color según el tipo de notificación
-const getNotificationColor = (type) => {
-    const colors = {
-        like: 'danger',
-        comment: 'primary',
-        follow: 'success'
-    };
-    return colors[type] || 'medium';
-};
-
-// Obtener color de la insignia del usuario
-const getBadgeColor = (insignia) => {
-    const colors = {
-        'Verificado': 'primary',
-        'Premium': 'warning',
-        'Admin': 'danger',
-        'Moderador': 'success'
-    };
-    return colors[insignia] || 'medium';
-};
-
-// Manejar click en la notificación
-const handleNotificationClick = () => {
-    // Emitir evento para marcar como leída
-    if (!props.notification.read_at) {
-        emit('read', props.notification.id);
-    }
-
-    // Navegar según el tipo de notificación
-    if (props.notification.type === 'follow') {
-        // Navegar al perfil del usuario que siguió
-        // Por ahora solo emitimos el evento
-        emit('click', props.notification);
-    } else if (props.notification.post_id) {
-        // Navegar al post relacionado
-        router.push(`/tabs/post/${props.notification.post_id}`);
-    }
-};
-
-// Manejar error de carga de imagen del usuario
-const handleImageError = (event) => {
-    console.warn('Error al cargar imagen del usuario, usando icono por defecto');
-    // El v-else con ion-icon se encargará de mostrar el icono
-};
-
-// Manejar error de carga de imagen del post
-const handlePostImageError = (event) => {
-    console.warn('Error al cargar imagen del post');
-    event.target.style.display = 'none'; // Ocultar la imagen rota
-};
+const props = defineProps({ notification: { type: Object, required: true } })
+defineEmits(['abrir', 'borrar'])
+const icono = computed(() => ({ follow: person, like: heart, mention: at, utilidad: checkmark, mesa: people })[props.notification.type] ?? chatbubble)
 </script>
 
 <style scoped>
-.notification-item {
-    --background: var(--ion-card-background);
-    --color: var(--ion-text-color);
-    --padding-start: 16px;
-    --padding-end: 16px;
-    --min-height: 80px;
-    margin-bottom: 8px;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border-bottom: 1px solid var(--ion-border-color);
-    border-left: 6px solid transparent;
-}
-
-.notification-item.unread {
-    border-left: 6px solid var(--ion-color-primary);
-    border-top-right-radius: 4px;
-    border-bottom-right-radius: 4px;
-}
-
-.notification-item:hover {
-    --background: var(--ion-background-hover);
-}
-
-ion-avatar {
-    width: 48px;
-    height: 48px;
-}
-
-ion-avatar ion-icon {
-    width: 100%;
-    height: 100%;
-    color: var(--ion-color-medium);
-}
-
-ion-avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.notification-content {
-    margin: 8px 0;
-}
-
-.notification-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 4px;
-}
-
-.notification-header h3 {
-    margin: 0;
-    font-size: 15px;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.username {
-    color: var(--ion-text-color);
-}
-
-.user-badge {
-    font-size: 10px;
-    padding: 2px 6px;
-}
-
-.time-ago {
-    font-size: 12px;
-}
-
-.notification-message {
-    margin: 4px 0;
-    font-size: 14px;
-    color: var(--ion-text-color-secondary);
-    line-height: 1.4;
-}
-
-.unread-badge {
-    font-size: 10px;
-    padding: 2px 8px;
-    margin-top: 4px;
-}
-
-.post-thumbnail {
-    width: 60px;
-    height: 60px;
-    margin-right: 8px;
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.post-thumbnail img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
-
-.notification-icon {
-    display: flex;
-    align-items: center;
-    margin-left: 8px;
-}
-
-/* Animación para nuevas notificaciones */
-@keyframes slideIn {
-    from {
-        transform: translateX(-100%);
-        opacity: 0;
-    }
-
-    to {
-        transform: translateX(0);
-        opacity: 1;
-    }
-}
-
-.notification-item.unread {
-    animation: slideIn 0.3s ease-out;
-}
+.aviso { display: flex; align-items: center; padding-right: 8px; }
+.aviso + .aviso { border-top: 1px solid var(--lau-linea); }
+.aviso.es-nuevo { background: var(--lau-accion-suave); }
+.aviso__abrir { display: flex; gap: 14px; flex: 1; min-width: 0; padding: 14px 4px 14px 16px; border: 0; background: none; color: var(--lau-tinta); text-align: left; line-height: 1.4; cursor: pointer; }
+.aviso__abrir:focus-visible { outline-offset: -3px; }
+.aviso__foto { position: relative; flex: none; height: 44px; }
+.aviso__foto > span:last-child { position: absolute; right: -5px; bottom: -5px; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--lau-superficie); border-radius: 50%; background: var(--lau-accion); color: var(--lau-sobre-accion); font-size: 0.75rem; }
+.aviso__foto .es-utilidad { background: var(--lau-util); color: var(--lau-util-suave); }
+.aviso__foto .es-like { background: var(--lau-peligro); color: var(--lau-sobre-peligro); }
+.aviso__datos { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+q, small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 1rem; color: var(--lau-tinta-2); quotes: '«' '»'; }
+time { font-size: 0.875rem; color: var(--lau-tinta-3); }
+.aviso .lau-icono { font-size: 1.25rem; color: var(--lau-tinta-3); }
 </style>

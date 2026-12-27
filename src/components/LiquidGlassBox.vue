@@ -99,7 +99,7 @@ const containerStyle = computed(() => computedStyle.value);
 <style scoped>
 .glass-box {
   /* 1. EL SECRETO: Bajamos el blanco de 0.4 a 0.15 para que sea casi transparente */
-  background: #ffffff08;
+  background: transparent;
   box-shadow: inset 0 0 4px 0px rgba(255, 255, 255, 0.3);
   transition: all 0.3s ease;
   overflow: hidden;
@@ -107,20 +107,14 @@ const containerStyle = computed(() => computedStyle.value);
   will-change: backdrop-filter, transform;
   transform: translateZ(0);
   contain: paint;
-  animation: forceRepaint 1s linear infinite;
 }
 
-@keyframes forceRepaint {
-  0% { transform: translateZ(0) scale(1); }
-  50% { transform: translateZ(0) scale(1.0000001); }
-  100% { transform: translateZ(0) scale(1); }
-}
 
 /* 2. COMPATIBILIDAD CON IONIC: Le enseñamos a leer el modo oscuro de tu app */
 :global(.ion-palette-dark) .glass-box,
 :global(.dark) .glass-box {
   /* En modo oscuro, usamos un gris/negro translúcido en lugar de blanco */
-  background: rgba(20, 20, 25, 0.4); 
+  background: transparent;
   box-shadow: inset 0 0 4px 0px rgba(255, 255, 255, 0.05);
 }
 </style>

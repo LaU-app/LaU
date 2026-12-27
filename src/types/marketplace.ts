@@ -31,6 +31,10 @@ export interface MarketplaceUser {
     username: string;
     imagen?: string | null;
     imagen_url?: string | null;
+    /** Avatar 2D o recorte de la foto (ver components/lau/Retrato.vue). */
+    retrato?: Record<string, unknown> | null;
+    rincon?: { tapa?: string } | null;
+    universidad?: { id: number; nombre: string; siglas: string | null } | null;
 }
 
 export interface StoreSummary {
@@ -121,6 +125,13 @@ export interface Store extends StoreSummary {
     is_active: boolean;
     category?: ProductCategory | null;
     user?: MarketplaceUser;
+    created_at?: string;
+}
+
+/** Números públicos de una tienda. */
+export interface StoreStats {
+    delivered: number;
+    since: string | null;
 }
 
 export type ProductStatus = 'active' | 'paused';
@@ -151,6 +162,28 @@ export interface Product {
     store?: StoreSummary | null;
     /** Campus donde se entrega: en LaU todo se entrega dentro de un campus. */
     universidad?: ProductCampus | null;
+    /** Cuánta gente lo guardó. Solo viene en el detalle y en lo propio. */
+    favorites_count?: number;
+}
+
+/** Una publicación mía: suma cuánta gente la guardó y cuántos apartados la esperan. */
+export interface OwnProduct extends Product {
+    favorites_count: number;
+    pending_count: number;
+}
+
+export interface PriceBar {
+    from: number;
+    to: number | null;
+    count: number;
+}
+
+export interface ProductFacets {
+    total: number;
+    conditions: Record<string, number>;
+    categories: Record<string, number>;
+    campuses: Record<string, number>;
+    price: { min: number | null; max: number | null; bars: PriceBar[] };
 }
 
 export interface ProductCampus {
@@ -210,6 +243,14 @@ export interface DashboardMetrics {
     pending_orders: number;
     published_products: number;
     delivered_total: number;
+    /** Veces que alguien guardó algo tuyo. */
+    favorites?: number;
+}
+
+export interface WeekSales {
+    week: string;
+    total: number;
+    orders: number;
 }
 
 export interface StoreDashboard {
@@ -217,6 +258,8 @@ export interface StoreDashboard {
     metrics: DashboardMetrics;
     recent_orders: Order[];
     low_stock: Product[];
+    weekly?: WeekSales[];
+    top_products?: { product_id: number | null; name: string; units: number }[];
 }
 
 /** Lo que el carrito guarda en el dispositivo: snapshot para poder pintar sin red. */
