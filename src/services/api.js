@@ -1,7 +1,7 @@
 //importaciones axios para hacer peticiones HTTP
 import axios from "axios";
 
-export const BASE_URL = "https://api.lauapp.es" ; // Verificar URL base de la API
+export const BASE_URL = "http://127.0.0.1:8000" ; // Verificar URL base de la API
 // http://127.0.0.1:8000
 // https://api.lauapp.es
 
@@ -37,6 +37,9 @@ api.interceptors.request.use(
   },
 );
 
+// Evita redirigir varias veces cuando la app lanza varias peticiones a la vez
+let redirigiendoAVerificacion = false;
+
 // Interceptor para manejar errores de autenticación globalmente
 api.interceptors.response.use(
   (response) => {
@@ -44,10 +47,31 @@ api.interceptors.response.use(
     return response;
   },
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const status = error.response?.status;
+    const data = error.response?.data;
+
+    if (status === 401) {
       // Opcional: Redirigir a login si expira el token
       // window.location.href = '/login';
     }
+
+    // Correo sin verificar: el backend responde 403 con { verified: false }
+    if (status === 403 && data?.verified === false && !redirigiendoAVerificacion) {
+      redirigiendoAVerificacion = true;
+      import("@/router")
+        .then(({ default: router }) => {
+          if (router.currentRoute.value.path !== "/verify-email") {
+            return router.replace("/verify-email");
+          }
+        })
+        .finally(() => {
+          // liberamos el bloqueo un momento después, para ignorar las peticiones en paralelo
+          setTimeout(() => {
+            redirigiendoAVerificacion = false;
+          }, 1500);
+        });
+    }
+
     return Promise.reject(error);
   },
 );
@@ -106,6 +130,15 @@ export default {
 
   checkEmailAvailability: (email) => {
     return api.post("/auth/check-email", { email });
+  },
+
+  // ✨ NUEVO: Verificación de correo por código ✨
+  sendEmailCode: () => {
+    return api.post("/auth/email/send-code"); // Envía un código de 6 dígitos al correo
+  },
+
+  verifyEmailCode: (code) => {
+    return api.post("/auth/email/verify-code", { code }); // Valida el código
   },
 
   // Endpoints de búsqueda de música

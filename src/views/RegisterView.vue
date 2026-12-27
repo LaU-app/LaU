@@ -21,9 +21,7 @@
                 <!-- Header -->
                 <div class="register-header" style="padding-top: env(safe-area-inset-top) !important;">
                     <ion-button fill="clear" class="back-button" @click="goToWelcome">
-                        <template #icon-only>
-                            <ion-icon :icon="arrowBack"></ion-icon>
-                        </template>
+                        <ion-icon slot="icon-only" :icon="arrowBack"></ion-icon>
                     </ion-button>
                 </div>
 
@@ -941,6 +939,13 @@ export default {
                         carrera_id: this.formData.carrera_id
                     });
 
+                    const authData = await AuthService.socialLogin(this.socialProvider, this.socialToken, {
+                        name: this.formData.name,
+                        username: this.formData.username,
+                        universidad_id: this.formData.universidad_id,
+                        carrera_id: this.formData.carrera_id
+                    });
+
                     const toast = await toastController.create({
                         message: '¡Registro exitoso! Bienvenido a LaU',
                         duration: 2000,
@@ -949,7 +954,11 @@ export default {
                     });
                     await toast.present();
 
-                    this.$router.replace('/tabs/tab1');
+                    if (authData?.user && !authData.user.email_verified_at) {
+                        this.$router.replace('/verify-email');
+                    } else {
+                        this.$router.replace('/tabs/tab1');
+                    }
                 } else {
                     // Registro manual: usar el método normal
                     await this.handleRegister();
@@ -1176,7 +1185,13 @@ export default {
                 await toast.present()
 
                 // Redirigir al home o dashboard
-                this.$router.replace('/tabs/tab1')
+                // Enviar el código y pasar a la pantalla de verificación
+                try {
+                    await api.sendEmailCode()
+                } catch (_) { /* la pantalla permite reenviar */ }
+
+                this.$router.replace({ path: '/verify-email', query: { sent: '1' } })
+
             } catch (error) {
                 let errorMessage = '';
                 let errorField = null;

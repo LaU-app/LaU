@@ -155,18 +155,20 @@ export default {
 
             if (response) {
                 try {
-                    // AQUÍ ESTÁ LA MAGIA: Enviamos el token a TU API
-                    // response.accessToken es lo que usualmente se envía
-                    const provider = 'google'; // O detecta cuál usaste
+                    const provider = localStorage.getItem('auth_provider') || 'google';
 
                     console.log("Enviando token al backend...");
-                    await authService.socialLogin(provider, response.accessToken);
+                    const authData = await AuthService.socialLogin(provider, response.accessToken);
 
-                    // Si todo sale bien, ir al Home
-                    router.push('/tabs/home');
+                    // Sin usuario no hay sesión que abrir (por ejemplo, cuenta nueva sin registrar)
+                    if (!authData?.user) return;
+
+                    // Google y Microsoft institucional ya vienen verificados; Microsoft personal no
+                    this.$router.replace(
+                        authData.user.email_verified_at ? '/tabs/tab1' : '/verify-email'
+                    );
                 } catch (apiError) {
                     console.error("Error en el backend:", apiError);
-                    // Aquí podrías mostrar una alerta: "Error al crear cuenta"
                 }
             }
         });
@@ -198,9 +200,16 @@ export default {
                 console.log('[LOGIN] Iniciando login...', { email: this.formData.email });
 
                 // Pasar rememberMe al servicio de autenticación
-                await AuthService.login(this.formData, this.rememberMe)
+                const result = await AuthService.login(this.formData, this.rememberMe)
+                const user = result?.user || result?.data?.user
 
                 console.log('[LOGIN] Login completado exitosamente');
+
+                // Correo sin verificar → pantalla del código (ella pide el código sola)
+                if (user && !user.email_verified_at) {
+                    this.$router.replace('/verify-email')
+                    return
+                }
 
                 // Mostrar mensaje de éxito
                 const toast = await toastController.create({

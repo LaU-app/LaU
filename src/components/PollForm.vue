@@ -1,117 +1,157 @@
 <template>
-  <form @submit.prevent="handleSubmit" class="encuesta-form">
+  <form @submit.prevent="handleSubmit" class="encuesta">
     <!-- Pregunta -->
-    <ion-item class="mb-5">
-      <ion-label position="stacked" class="mb-2">Pregunta de la encuesta</ion-label>
-      <ion-input
+    <section class="tarjeta tarjeta-pregunta">
+      <span class="etiqueta">Pregunta</span>
+      <ion-textarea
         v-model="form.question"
-        placeholder="¿Cuál es tu pregunta?"
+        aria-label="Pregunta de la encuesta"
+        class="campo-pregunta"
+        placeholder="¿Qué quieres preguntar a tu comunidad?"
         maxlength="255"
-        required
-      ></ion-input>
-    </ion-item>
-
-    <!-- Contador de caracteres -->
-    <p class="text-xs text-gray-500 mb-6">{{ form.question.length }}/255</p>
+        :rows="2"
+        :auto-grow="true"
+      ></ion-textarea>
+      <span class="contador contador-derecha">{{ form.question.length }}/255</span>
+    </section>
 
     <!-- Opciones -->
-    <div class="mb-8">
-      <h2 class="text-lg font-semibold mb-3">Opciones</h2>
-      <p class="text-sm text-gray-500 mb-4">Mínimo 2, máximo 5 opciones</p>
+    <section class="bloque">
+      <div class="bloque-cabecera">
+        <h2>Opciones</h2>
+        <span class="chip-info">{{ form.options.length }} de 5 · mínimo 2</span>
+      </div>
 
-      <div
-        v-for="(option, index) in form.options"
-        :key="index"
-        class="mb-4 relative"
-      >
-        <ion-item>
-          <ion-label position="stacked" class="mb-2">Opción {{ index + 1 }}</ion-label>
+      <div class="lista-opciones">
+        <div v-for="(option, index) in form.options" :key="index" class="opcion">
+          <span class="opcion-numero">{{ index + 1 }}</span>
           <ion-input
             v-model="form.options[index].text"
+            class="opcion-input"
+            :aria-label="`Opción ${index + 1}`"
             :placeholder="`Opción ${index + 1}`"
             maxlength="100"
-            required
           ></ion-input>
-          <ion-button
+          <span class="contador">{{ option.text.length }}/100</span>
+          <button
             v-if="form.options.length > 2"
-            slot="end"
-            fill="clear"
-            color="danger"
-            size="small"
+            type="button"
+            class="opcion-quitar"
+            :aria-label="`Quitar opción ${index + 1}`"
             @click="removeOption(index)"
           >
             <ion-icon :icon="close"></ion-icon>
-          </ion-button>
-        </ion-item>
-        <p class="text-xs text-gray-500 ml-4">{{ form.options[index].text.length }}/100</p>
+          </button>
+        </div>
+
+        <button
+          v-if="form.options.length < 5"
+          type="button"
+          class="boton-agregar"
+          @click="addOption"
+        >
+          <ion-icon :icon="add"></ion-icon>
+          Agregar opción
+        </button>
+      </div>
+    </section>
+
+    <!-- Duración -->
+    <section class="bloque">
+      <div class="bloque-cabecera">
+        <h2>Duración</h2>
+        <span class="nota">Máximo 72 horas</span>
       </div>
 
-      <ion-button
-        v-if="form.options.length < 5"
-        expand="block"
-        fill="outline"
-        @click="addOption"
-        class="mt-3"
-      >
-        <ion-icon slot="start" :icon="add"></ion-icon>
-        Agregar opción
-      </ion-button>
-    </div>
+      <div class="chips" role="radiogroup" aria-label="Duración de la encuesta">
+        <button
+          v-for="d in duraciones"
+          :key="d.horas"
+          type="button"
+          role="radio"
+          class="chip"
+          :class="{ activo: isDuracionActiva(d.horas) }"
+          :aria-checked="isDuracionActiva(d.horas)"
+          @click="elegirDuracion(d.horas)"
+        >
+          {{ d.label }}
+        </button>
+        <button
+          type="button"
+          role="radio"
+          class="chip"
+          :class="{ activo: personalizada }"
+          :aria-checked="personalizada"
+          @click="personalizada = true"
+        >
+          Otro
+        </button>
+      </div>
 
-    <!-- Tiempo de expiración -->
-    <div class="mb-8">
-      <h2 class="text-lg font-semibold mb-3">Tiempo límite</h2>
-      <ion-item class="mb-3">
-        <ion-label>
-          <div class="flex justify-between items-center w-full">
-            <span>{{ form.expires_in_hours }} hora{{ form.expires_in_hours !== 1 ? 's' : '' }}</span>
-            <span class="text-xs text-gray-500">Máximo 3 días (72 horas)</span>
-          </div>
-        </ion-label>
-      </ion-item>
-      <ion-range
-        v-model="form.expires_in_hours"
-        :min="1"
-        :max="72"
-        :step="1"
-        pin
-        color="primary"
-      ></ion-range>
-      <p class="text-xs text-gray-500 mt-2">
+      <div v-if="personalizada" class="rango">
+        <ion-range
+          v-model="form.expires_in_hours"
+          aria-label="Duración en horas"
+          :min="1"
+          :max="72"
+          :step="1"
+          :pin="true"
+          color="primary"
+        >
+          <span slot="start" class="nota">1 h</span>
+          <span slot="end" class="nota">72 h</span>
+        </ion-range>
+      </div>
+
+      <p class="nota-cierre">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3 2" />
+        </svg>
         La encuesta cerrará en {{ formatExpireTime(form.expires_in_hours) }}
       </p>
-    </div>
+    </section>
 
     <!-- Visibilidad -->
-    <div class="mb-8">
-      <h2 class="text-lg font-semibold mb-3">Visibilidad</h2>
-      <ion-item>
-        <ion-label>Solo mis seguidores</ion-label>
+    <section class="bloque">
+      <div class="bloque-cabecera">
+        <h2>Visibilidad</h2>
+      </div>
+      <div class="tarjeta fila-visibilidad">
+        <span class="visibilidad-icono">
+          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
+            <path d="M16 5.5a3.2 3.2 0 010 6M18 14.3c2 .7 3.5 2.6 3.5 5.7" />
+          </svg>
+        </span>
+        <div class="visibilidad-texto">
+          <strong>Solo mis seguidores</strong>
+          <small>Solo ellos podrán ver y votar</small>
+        </div>
         <ion-toggle
-          v-model="form.visibility"
-          :true-value="'followers'"
-          :false-value="'public'"
+           mode="ios" 
+          :checked="soloSeguidores"
+          aria-label="Solo mis seguidores"
+          @ionChange="onToggleVisibilidad"
         ></ion-toggle>
-      </ion-item>
-    </div>
+      </div>
+    </section>
 
-    <!-- Botones de acción -->
-    <div class="flex gap-3 sticky bottom-0 bg-white dark:bg-gray-900 pt-4 pb-4">
-      <ion-button expand="block" fill="outline" @click="goBack">
+    <!-- Acciones -->
+    <div class="barra-acciones">
+      <ion-button class="boton-cancelar" fill="outline" type="button" @click="goBack">
         Cancelar
       </ion-button>
       <ion-button
-        expand="block"
+        class="boton-publicar"
         type="submit"
         :disabled="isSubmitting || !isFormValid"
-        :class="{ 'opacity-50': isSubmitting }"
       >
-        <ion-spinner
-          v-if="isSubmitting"
-          name="crescent"
-          slot="start"
-        ></ion-spinner>
-        {{ isSubmitting ? 'Creando...' : 'Publicar' }}
+        <ion-spinner v-if="isSubmitting" name="crescent" slot="start"></ion-spinner>
+        {{ isSubmitting ? 'Creando...' : 'Publicar encuesta' }}
       </ion-button>
     </div>
   </form>
@@ -129,7 +169,7 @@
   <ion-toast
     :is-open="showSuccess"
     message="¡Encuesta creada exitosamente!"
-    duration={2000}
+    :duration="2000"
     position="top"
     @didDismiss="showSuccess = false"
   ></ion-toast>
@@ -141,9 +181,8 @@ import { useRouter } from "vue-router";
 import {
   IonButton,
   IonIcon,
-  IonItem,
-  IonLabel,
   IonInput,
+  IonTextarea,
   IonToggle,
   IonRange,
   IonAlert,
@@ -170,6 +209,30 @@ const showError = ref(false);
 const showSuccess = ref(false);
 const errorMessage = ref("");
 
+// Duraciones rápidas. "Otro" muestra el slider para elegir cualquier hora (1-72).
+const duraciones = [
+  { horas: 1, label: "1 h" },
+  { horas: 6, label: "6 h" },
+  { horas: 24, label: "24 h" },
+  { horas: 72, label: "3 días" },
+];
+const personalizada = ref(false);
+
+const isDuracionActiva = (horas) =>
+  !personalizada.value && form.value.expires_in_hours === horas;
+
+const elegirDuracion = (horas) => {
+  personalizada.value = false;
+  form.value.expires_in_hours = horas;
+};
+
+// Visibilidad: el toggle es booleano, el formulario guarda 'followers' | 'public'
+const soloSeguidores = computed(() => form.value.visibility === "followers");
+
+const onToggleVisibilidad = (event) => {
+  form.value.visibility = event.detail.checked ? "followers" : "public";
+};
+
 const isFormValid = computed(() => {
   if (!form.value.question.trim()) return false;
   if (form.value.options.length < 2) return false;
@@ -195,13 +258,13 @@ const removeOption = (index) => {
 
 const formatExpireTime = (hours) => {
   if (hours < 24) {
-    return `${hours} hora${hours !== 1 ? 's' : ''}`;
+    return `${hours} hora${hours !== 1 ? "s" : ""}`;
   }
   const days = Math.floor(hours / 24);
   const remainingHours = hours % 24;
-  let result = `${days} día${days !== 1 ? 's' : ''}`;
+  let result = `${days} día${days !== 1 ? "s" : ""}`;
   if (remainingHours > 0) {
-    result += ` y ${remainingHours} hora${remainingHours !== 1 ? 's' : ''}`;
+    result += ` y ${remainingHours} hora${remainingHours !== 1 ? "s" : ""}`;
   }
   return result;
 };
@@ -236,119 +299,276 @@ const handleSubmit = async () => {
 </script>
 
 <style scoped>
-.encuesta-form {
-  padding-top: 8px;
+/* ---------- Tokens (usan las variables de Ionic y caen a la paleta oscura) ---------- */
+.encuesta {
+  --c-superficie: var(--ion-card-background, #16181f);
+  --c-superficie-2: var(--ion-color-step-100, #1d2029);
+  --c-borde: var(--ion-border-color, var(--ion-color-step-150, #23262f));
+  --c-texto: var(--ion-text-color, #f2f4f8);
+  --c-suave: var(--ion-color-medium, #9aa1b2);
+  --c-acento: var(--ion-color-primary, #6e9bff);
+  --c-acento-tinte: rgba(var(--ion-color-primary-rgb, 110, 155, 255), 0.16);
+  --c-sobre-acento: var(--ion-color-primary-contrast, #0d0e12);
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 4px 0 8px;
+  color: var(--c-texto);
 }
 
-ion-item {
-  --padding-top: 10px;
-  --padding-bottom: 10px;
-  --inner-padding-end: 8px;
+/* ---------- Bloques y tarjetas ---------- */
+.tarjeta {
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+  border-radius: 16px;
 }
 
-.mb-2 {
-  margin-bottom: 8px;
+.bloque-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
 }
 
-.mb-3 {
-  margin-bottom: 12px;
+.bloque-cabecera h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
 }
 
-.mb-4 {
-  margin-bottom: 16px;
+.nota {
+  font-size: 12px;
+  color: var(--c-suave);
 }
 
-.mb-5 {
-  margin-bottom: 20px;
+.contador {
+  font-size: 12px;
+  color: var(--c-suave);
+  white-space: nowrap;
 }
 
-.mb-6 {
-  margin-bottom: 24px;
+.contador-derecha {
+  display: block;
+  text-align: right;
 }
 
-.mb-8 {
-  margin-bottom: 32px;
+/* ---------- Pregunta ---------- */
+.tarjeta-pregunta {
+  padding: 14px 16px 10px;
 }
 
-.mt-2 {
-  margin-top: 8px;
+.etiqueta {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-suave);
 }
 
-.mt-3 {
-  margin-top: 12px;
+.campo-pregunta {
+  --padding-start: 0;
+  --padding-end: 0;
+  --padding-top: 0;
+  --padding-bottom: 0;
+  --background: transparent;
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+  min-height: 52px;
 }
 
-.text-xs {
-  font-size: 0.75rem;
+/* ---------- Opciones ---------- */
+.chip-info {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-suave);
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+  border-radius: 999px;
+  padding: 4px 10px;
 }
 
-.text-sm {
-  font-size: 0.875rem;
+.lista-opciones {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.text-lg {
-  font-size: 1.125rem;
+.opcion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 0 8px 0 14px;
+  background: var(--c-superficie);
+  border: 1px solid var(--c-borde);
+  border-radius: 14px;
 }
 
-.text-gray-500 {
-  color: var(--ion-color-medium, #999);
+.opcion:focus-within {
+  border-color: var(--c-acento);
 }
 
-.font-semibold {
+.opcion-numero {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--c-acento-tinte);
+  color: var(--c-acento);
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.opcion-input {
+  --padding-start: 0;
+  --padding-end: 0;
+  --background: transparent;
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.opcion-quitar {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--c-suave);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.boton-agregar {
+  height: 52px;
+  border: 1.5px dashed var(--c-borde);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--c-acento);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ---------- Duración ---------- */
+.chips {
+  display: flex;
+  gap: 8px;
+}
+
+.chip {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  border: 1px solid var(--c-borde);
+  border-radius: 12px;
+  background: var(--c-superficie);
+  color: var(--c-texto);
+  font-size: 14px;
   font-weight: 600;
 }
 
-.flex {
+.chip.activo {
+  border-color: var(--c-acento);
+  background: var(--c-acento-tinte);
+  color: var(--c-acento);
+  font-weight: 700;
+}
+
+.rango {
+  margin-top: 8px;
+}
+
+.nota-cierre {
   display: flex;
-}
-
-.gap-3 {
-  gap: 12px;
-}
-
-.justify-between {
-  justify-content: space-between;
-}
-
-.items-center {
   align-items: center;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--c-suave);
 }
 
-.w-full {
-  width: 100%;
+/* ---------- Visibilidad ---------- */
+.fila-visibilidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
 }
 
-.ml-4 {
-  margin-left: 16px;
+.visibilidad-icono {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--c-acento-tinte);
+  color: var(--c-acento);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-.opacity-50 {
-  opacity: 0.5;
+.visibilidad-texto {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.sticky {
-  position: sticky;
+.visibilidad-texto strong {
+  font-size: 15px;
+  font-weight: 600;
 }
 
-.bottom-0 {
-  bottom: 0;
+.visibilidad-texto small {
+  font-size: 12px;
+  color: var(--c-suave);
 }
 
-.pt-4 {
-  padding-top: 16px;
+/* ---------- Barra de acciones ---------- */
+.barra-acciones {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+  padding: 0 0 calc(16px + env(safe-area-inset-bottom));
 }
 
-.pb-4 {
-  padding-bottom: 16px;
+.boton-cancelar,
+.boton-publicar {
+  --border-radius: 14px;
+  height: 52px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
 }
 
-.bg-white {
-  background-color: white;
+.boton-cancelar {
+  flex: 1;
 }
 
-@media (prefers-color-scheme: dark) {
-  .bg-white {
-    background-color: var(--ion-background-color, #1e1e1e);
-  }
+.boton-publicar {
+  flex: 1.4;
+}
+
+/* Foco visible para teclado */
+.chip:focus-visible,
+.boton-agregar:focus-visible,
+.opcion-quitar:focus-visible {
+  outline: 2px solid var(--c-acento);
+  outline-offset: 2px;
 }
 </style>

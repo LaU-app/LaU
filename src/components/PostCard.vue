@@ -1,10 +1,13 @@
 <template>
-    <div class="post-wrapper" @click="goToPostDetail">
+    <div class="post-wrapper" :class="{ 'ambient-active': showAmbient }"
+    :style="showAmbient ? { '--ambient-img': `url(${getFullImageUrl(post.imagen_mini_url || post.imagen_url)})` } : {}"
+    @click="goToPostDetail">
+
        
         <!-- ========================================== -->
         <!-- 1. BURBUJA PRINCIPAL (Header + Imagen/Música)-->
         <!-- ========================================== -->
-        <div class="post-main-bubble">
+        <div class="post-main-bubble" :class="{ 'stack-last': stackTarget === 'main' }">
             
             <!-- ENCABEZADO -->
             <div class="post-header-redesign">
@@ -44,6 +47,11 @@
 
                 </div>
             </div>
+
+            <!-- ✨ Título arriba del medio (solo imagen / música / archivo) -->
+            <h2 v-if="post.titulo && hasMedia" class="post-title media-title">
+                {{ post.titulo }}
+            </h2>
 
             <!-- ========================================== -->
             <!-- MEDIOS DEL POST (FOTO, MUSICA O ARCHIVO) -->
@@ -205,14 +213,10 @@
         <!-- ========================================== -->
         <div
             class="post-caption-bubble"
-            v-if="(post.titulo || post.descripcion || post.texto) && (post.tipo === 'imagen' || post.tipo === 'musica' || post.tipo === 'archivo')"
+            :class="{ 'stack-last': stackTarget === 'caption' }"
+            v-if="(post.descripcion || post.texto) && (post.tipo === 'imagen' || post.tipo === 'musica' || post.tipo === 'archivo')"
         >
-            <h2
-                v-if="post.titulo"
-                class="post-title"
-            >
-                {{ post.titulo }}
-            </h2>
+            
             
             <p
                 v-if="post.descripcion"
@@ -264,6 +268,7 @@
             
             <div
                 class="post-comment-bubble"
+                :class="{ 'stack-last': stackTarget === 'comment' }"
                 @click.stop="handleComment(post.id)"
             >
                 <div class="comment-left">
@@ -328,6 +333,7 @@
             v-if="post"
             :is-open="isImageModalOpen"
             :image-url="getFullImageUrl(post.imagen_url)"
+            :is-ambient-mode="isAmbientMode"
             @close="isImageModalOpen = false"
         />
     </div>
@@ -357,11 +363,12 @@ import MusicPlayer from './MusicPlayer.vue'
 import { useRouter } from 'vue-router'
 import { Share } from '@capacitor/share'
 import PostActions from './PostActions.vue'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { Browser } from '@capacitor/browser'
 import { openNativeFile } from '@/services/FileService'
 import { getFullImageUrl } from '@/utils/imageUtils'
 import FullScreenImageViewer from './FullScreenImageViewer.vue'
+import { useAmbientMode } from '@/utils/useAmbientMode' 
 
 export default {
     name: 'PostCard',
@@ -393,6 +400,13 @@ export default {
     setup(props, { emit }) {
         const isImageLoaded = ref(false)
         const router = useRouter()
+
+        // 👇 FALTABAN ESTAS DOS
+        const { isAmbientMode } = useAmbientMode()
+
+        const showAmbient = computed(() =>
+            isAmbientMode.value && props.post.tipo === 'imagen' && !!props.post.imagen_url
+        )
 
         const goToPostDetail = () => {
             router.push(`/tabs/post/${props.post.id}`)
@@ -430,12 +444,36 @@ export default {
             console.log('Guardar post')
         }
 
+        const hasMedia = computed(() =>
+            (props.post.tipo === 'imagen' && !!props.post.imagen_url) ||
+            props.post.tipo === 'musica' ||
+            (props.post.tipo === 'archivo' && !!props.post.archivo_url)
+        )
+
         const goToProfile = (username) => {
             if (!username) return; // Evita errores si el usuario no tiene username
             
             // Navega a la ruta usando el nombre de usuario
             router.push(`/tabs/perfil/${username}`); 
         }
+
+        // Qué burbuja es la última del post (ahí va la pila de capas)
+        const SHOW_COMMENT_BUBBLE = false // 👈 ponlo en true cuando reactives la burbuja de comentario
+
+        const hasCaption = computed(() =>
+            !!(props.post.descripcion || props.post.texto) &&
+            ['imagen', 'musica', 'archivo'].includes(props.post.tipo)
+        )
+
+        const hasComment = computed(() =>
+            !!(props.post.latest_comment || (props.post.comentarios && props.post.comentarios.length > 0))
+        )
+
+        const stackTarget = computed(() => {
+            if (SHOW_COMMENT_BUBBLE && hasComment.value) return 'comment'
+            if (hasCaption.value) return 'caption'
+            return 'main'
+        })
 
         // ==========================================
         // FUNCIONES PARA EVITAR EL "[]"
@@ -669,7 +707,12 @@ export default {
             formatTimeRelative,
 
             getLikes,
-            getComments
+            getComments,
+            isAmbientMode,
+            showAmbient,
+            hasMedia,
+            hasMedia,
+            stackTarget
         }
     }
 }
@@ -783,6 +826,11 @@ export default {
     margin: 0;
     --padding-start: 4px;
     --padding-end: 0;
+}
+
+.media-title {
+    margin: 0;
+    padding: 0 16px 12px 16px;
 }
 
 /* ==================================================
@@ -1307,5 +1355,123 @@ export default {
 :global(.ion-palette-dark)
 .comment-text-preview {
     color: #aaaaaa !important;
+}
+
+/* ==================================================
+   ✨ MODO AMBIENTE (posts de imagen)
+   La foto difuminada vive DENTRO de cada burbuja,
+   así conservan su forma y su separación.
+   ================================================== */
+
+.ambient-active .post-main-bubble,
+.ambient-active .post-caption-bubble {
+    position: relative;
+    isolation: isolate;          /* contiene los z-index negativos dentro de la burbuja */
+    overflow: hidden;
+    background: #fff;            /* base mientras carga la imagen */
+    box-shadow: none;
+}
+.ion-palette-dark .ambient-active .post-main-bubble,
+.ion-palette-dark .ambient-active .post-caption-bubble {
+    background: #1E1E1E;
+}
+
+/* La foto difuminada, dentro de cada burbuja */
+.ambient-active .post-main-bubble::before,
+.ambient-active .post-caption-bubble::before {
+    content: '';
+    position: absolute;
+    inset: -24px;                /* evita bordes transparentes por el blur */
+    background-image: var(--ambient-img);
+    background-size: cover;
+    background-position: center top;
+    filter: blur(24px) saturate(1.6) brightness(1.5);
+    transform: translateZ(0);
+    z-index: -2;
+}
+
+.ion-palette-dark .ambient-active .post-main-bubble::before,
+.ion-palette-dark .ambient-active .post-caption-bubble::before {
+    filter: blur(24px) saturate(1.6) brightness(0.8);
+}
+
+/* Cada burbuja muestra una zona distinta de la foto (más variedad de color) */
+.ambient-active .post-caption-bubble::before {
+    background-position: center bottom;
+}
+
+/* Velo oscuro para que el texto se lea siempre */
+.ambient-active .post-main-bubble::after,
+.ambient-active .post-caption-bubble::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.22);
+    z-index: -1;
+    pointer-events: none;
+}
+
+/* Texto blanco sobre el fondo ambiente */
+.ambient-active .post-user-info h3,
+.ambient-active .post-title,
+.ambient-active .post-text,
+.ambient-active .caption-username {
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.ambient-active .post-user-info .post-meta {
+    color: rgba(255, 255, 255, 0.75);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+.ambient-active :deep(.post-link) {
+    color: #82b1ff;
+}
+
+/* ==================================================
+   ✨ PILA DE CAPAS (3 cards detrás de la última burbuja)
+   ================================================== */
+
+.post-wrapper {
+    /* Colores de las capas, de la más cercana a la más lejana */
+    --stack-1: #ebebf0;
+    --stack-2: #e1e1e8;
+    --stack-3: #d7d7df;
+    --stack-4: #cacacf;
+
+    margin-bottom: 44px; /* antes 24px: deja espacio para las capas que sobresalen */
+}
+
+.ion-palette-dark .post-wrapper {
+    --stack-1: #191919;
+    --stack-2: #141414;
+    --stack-3: #0f0f0f;
+    --stack-4: #0a0a0a;
+}
+
+/* En modo ambiente la burbuja es oscura, así que las capas también */
+.post-wrapper.ambient-active {
+    --stack-1: #ffffff;
+    --stack-2: #ebebf0;
+    --stack-3: #e1e1e8;
+    --stack-4: #d7d7df;
+}
+
+.ion-palette-dark .post-wrapper.ambient-active {
+    --stack-1: #0a0a0a;
+    --stack-2: #0f0f0f;
+    --stack-3: #141414;
+    --stack-4: #191919;
+}
+
+
+
+.post-wrapper .stack-last {
+    box-shadow:
+        0 8px 0 -4px var(--stack-1),
+        0 16px 0 -8px var(--stack-2),
+        0 24px 0 -12px var(--stack-3),
+        0 32px 0 -16px var(--stack-4); 
 }
 </style>

@@ -175,6 +175,6 @@ useStudyScreen(load, ['marketplace'])
 </script>
 
 <style scoped>
-.market-fab { margin-bottom: 12px; }
+.market-fab { margin-bottom: 5rem; }
 .market-fab ion-fab-button { --background: var(--study-cta); --background-activated: var(--study-cta); --color: var(--study-on-cta); --box-shadow: 0 6px 18px -4px rgba(20,20,22,.35); }
 </style>

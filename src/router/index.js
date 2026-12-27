@@ -32,6 +32,11 @@ const routes = [
     component: () => import("@/views/RegisterView.vue"),
     meta: { requiresGuest: true },
   },
+  {
+    path: '/verify-email',
+    name: 'VerifyEmail',
+    component: () => import('@/views/VerifyEmailView.vue')
+  },
   // Rutas antiguas: ahora viven dentro de /tabs (con el menú inferior visible).
   // Se redirigen para que enlaces, notificaciones push y pantallas que aún las usan sigan funcionando.
   { path: "/users", redirect: "/tabs/users" },
