@@ -41,6 +41,11 @@ const routes = [
     component: () => import("@/views/RegisterView.vue"),
     meta: { requiresGuest: true },
   },
+  {
+    path: '/verify-email',
+    name: 'VerifyEmail',
+    component: () => import('@/views/VerifyEmailView.vue'),
+  },
   // Página pública para comercios: cómo vender en LaU Marketplace como comercio verificado.
   {
     path: "/empresas",
