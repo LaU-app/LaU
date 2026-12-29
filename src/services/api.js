@@ -29,11 +29,7 @@ api.interceptors.request.use(
       sessionStorage.getItem("auth_token");
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
-      /* console.log('[API] Token agregado al request:', token.substring(0, 20) + '...'); */
-    } else {
-      /* console.warn('[API] No hay token disponible'); */
     }
-    /* console.log('[API] Request:', config.method.toUpperCase(), config.url); */
     return config;
   },
   (error) => {
@@ -41,18 +37,42 @@ api.interceptors.request.use(
   },
 );
 
+// Evita redirigir varias veces cuando la app lanza varias peticiones a la vez
+let redirigiendoAVerificacion = false;
+
 // Interceptor para manejar errores de autenticación globalmente
 api.interceptors.response.use(
   (response) => {
-    /* console.log('[API] Response OK:', response.config.url, response.status); */
     return response;
   },
   (error) => {
+    const status = error.response?.status;
+    const data = error.response?.data;
+    const url = error.config?.url || "";
+
     // Token vencido o revocado: App.vue cierra la sesión local y lleva a entrar, una sola vez
     const conToken = Boolean(error.config?.headers?.Authorization);
-    if (error.response?.status === 401 && conToken && !/\/auth\/(login|logout)/.test(error.config.url || "")) {
+    if (status === 401 && conToken && !/\/auth\/(login|logout)/.test(url)) {
       window.dispatchEvent(new CustomEvent("lau-sesion-vencida"));
     }
+
+    // Correo sin verificar: el backend responde 403 con { verified: false }
+    const esRutaVerificacion = /\/auth\/email\/(send-code|verify-code)/.test(url);
+    if (status === 403 && data?.verified === false && !esRutaVerificacion && !redirigiendoAVerificacion) {
+      redirigiendoAVerificacion = true;
+      import("@/router")
+        .then(({ default: router }) => {
+          if (router.currentRoute.value.path !== "/verify-email") {
+            return router.replace("/verify-email");
+          }
+        })
+        .finally(() => {
+          setTimeout(() => {
+            redirigiendoAVerificacion = false;
+          }, 1500);
+        });
+    }
+
     return Promise.reject(error);
   },
 );
@@ -67,26 +87,25 @@ export default {
 
   //funcion para probar la conexion con la API
   test: () => {
-    return api.get("/test"); // GET http://localhost:8000/api/test
+    return api.get("/test");
   },
 
   //funcion para hacer el login y obtener token
   login: (email, password) => {
     return api.post("/auth/login", {
-      // POST http://localhost:8000/api/auth/login
-      email: email, // se envia el email y la contra
+      email: email,
       password: password,
     });
   },
 
   //funciones para obtener los posts (ya no necesitan token manualmente)
   getPost: () => {
-    return api.get("/posts"); // GET http://localhost:8000/api/posts
+    return api.get("/posts");
   },
 
   // Obtener un post específico por ID
   getPostById: (postId) => {
-    return api.get(`/posts/${postId}`); // GET http://localhost:8000/api/posts/{id}
+    return api.get(`/posts/${postId}`);
   },
 
   // Crear un nuevo post (imagen o normal)
@@ -99,9 +118,7 @@ export default {
   },
 
   getUsers(params = {}) {
-      // Axios toma el objeto 'params' y lo convierte automáticamente en 
-      // ?page=1&search=Juan&universidad_id=2
-      return api.get('/users', { params }); // GET http://localhost:8000/api/users
+    return api.get("/users", { params });
   },
 
   // Verificar disponibilidad de username y email
@@ -111,6 +128,15 @@ export default {
 
   checkEmailAvailability: (email) => {
     return api.post("/auth/check-email", { email });
+  },
+
+  // Verificación de correo por código
+  sendEmailCode: () => {
+    return api.post("/auth/email/send-code");
+  },
+
+  verifyEmailCode: (code) => {
+    return api.post("/auth/email/verify-code", { code });
   },
 
   // Endpoints de búsqueda de música
@@ -138,14 +164,13 @@ export default {
     });
   },
 
-  // ✨ NUEVO: Endpoint para buscar actualizaciones de la app ✨
+  // Endpoint para buscar actualizaciones de la app
   checkAppUpdate: (currentVersion) => {
     return api.get("/check-update", {
       params: {
-        app_version: currentVersion
-      }
-    }); 
-    // Esto generará automáticamente: GET https://api.lauapp.es/api/check-update?app_version=2.0.0
+        app_version: currentVersion,
+      },
+    });
   },
 
   // Métodos HTTP genéricos para usar en otros servicios
