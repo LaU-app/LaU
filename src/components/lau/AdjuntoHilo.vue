@@ -1,11 +1,30 @@
 <template>
  <div class="adjunto">
-  <button v-if="post.tipo === 'imagen' && post.imagen_url" type="button" class="foto" :class="{ 'foto--completa': completo }" :aria-label="`Ver la imagen de ${post.user?.name || 'este hilo'}`" @click.stop="visor = true">
-    <img v-if="!fallo" :src="getFullImageUrl(completo ? post.imagen_url : post.imagen_mini_url || post.imagen_url)" alt="" loading="lazy" decoding="async" @error="fallo = true" />
+  <button
+    v-if="post.tipo === 'imagen' && post.imagen_url"
+    type="button"
+    class="foto"
+    :class="{ 'foto--completa': completo }"
+    :aria-label="`Ver la imagen de ${post.user?.name || 'este hilo'}`"
+    @click.stop="abrirVisor"
+  >
+    <img
+      v-if="!fallo"
+      :src="getFullImageUrl(completo ? post.imagen_url : post.imagen_mini_url || post.imagen_url)"
+      alt=""
+      loading="lazy"
+      decoding="async"
+      @error="fallo = true"
+    />
     <span v-else class="foto__falla">No pudimos cargar esta imagen</span>
   </button>
 
-  <button v-else-if="post.tipo === 'archivo' && post.archivo_url" type="button" class="archivo" @click.stop="openNativeFile(post.archivo_url, nombreArchivo(post.archivo))">
+  <button
+    v-else-if="post.tipo === 'archivo' && post.archivo_url"
+    type="button"
+    class="archivo"
+    @click.stop="openNativeFile(post.archivo_url, nombreArchivo(post.archivo))"
+  >
     <span class="archivo__tipo" aria-hidden="true">{{ extension(post.archivo) }}</span>
     <span class="archivo__nombre">{{ nombreArchivo(post.archivo) }}</span>
     <ion-icon :icon="downloadOutline" aria-hidden="true" /><span class="solo-lector">Abrir archivo</span>
@@ -13,24 +32,41 @@
 
   <TarjetaMusica v-else-if="post.tipo === 'musica'" :post="post" />
 
-  <FullScreenImageViewer v-if="visor" :is-open="visor" :image-url="getFullImageUrl(post.imagen_url)" @close="visor = false" />
+  <!-- Sin v-if="visor": Ionic controla la montura/animación con :is-open -->
+  <FullScreenImageViewer
+    v-if="post.tipo === 'imagen' && post.imagen_url"
+    :is-open="visor"
+    :image-url="visorUrl"
+    @close="cerrarVisor"
+  />
  </div>
 </template>
 
 <script setup>
-import { defineAsyncComponent, ref } from 'vue'
+import { ref } from 'vue'
 import { IonIcon } from '@ionic/vue'
 import { downloadOutline } from 'ionicons/icons'
 import TarjetaMusica from './TarjetaMusica.vue'
+import FullScreenImageViewer from '@/components/FullScreenImageViewer.vue'
 import { getFullImageUrl } from '@/utils/imageUtils'
 import { extension, nombreArchivo } from '@/utils/formato'
 import { openNativeFile } from '@/services/FileService'
 
-const FullScreenImageViewer = defineAsyncComponent(() => import('@/components/FullScreenImageViewer.vue'))
 const props = defineProps({ post: { type: Object, required: true }, completo: Boolean })
 const visor = ref(false)
+const visorUrl = ref('')
 const fallo = ref(false)
+
+const abrirVisor = () => {
+  visorUrl.value = getFullImageUrl(props.post.imagen_url)
+  visor.value = true
+}
+
+const cerrarVisor = () => {
+  visor.value = false
+}
 </script>
+
 
 <style scoped>
 .foto { display: block; width: 100%; aspect-ratio: 16 / 10; padding: 0; border: 0; border-radius: var(--lau-r-2); overflow: hidden; background: var(--lau-superficie-2); cursor: zoom-in; }

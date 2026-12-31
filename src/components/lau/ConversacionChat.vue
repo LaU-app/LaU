@@ -51,7 +51,13 @@
         <h4 class="lau-seccion">Fotos compartidas</h4><p v-if="!fotos.length">Todavía no compartieron fotos.</p><div v-else class="detalles__fotos"><button v-for="f in fotos" :key="f.id" type="button" aria-label="Ver foto compartida" @click="visor = getFullImageUrl(f.url)"><img :src="getFullImageUrl(f.url)" alt="" loading="lazy" /></button></div>
       </div>
     </DialogoLau>
-    <FullScreenImageViewer v-if="visor" :is-open="Boolean(visor)" :image-url="visor" @close="visor = null" />
+    <!-- Cambia esta línea al final del template: -->
+    <FullScreenImageViewer
+      :is-open="Boolean(visor)"
+      :image-url="visor || ''"
+      :cierre-nativo="true"
+      @close="cerrarVisor"
+    />
   </section>
 </template>
 
@@ -78,7 +84,8 @@ import { useSesion } from '@/utils/useSesion'
 import { useTamano } from '@/utils/useTamano'
 
 const ProductLinkPreview = defineAsyncComponent(() => import('@/components/marketplace/ProductLinkPreview.vue'))
-const FullScreenImageViewer = defineAsyncComponent(() => import('@/components/FullScreenImageViewer.vue'))
+// En <script setup>
+import FullScreenImageViewer from '@/components/FullScreenImageViewer.vue'
 
 const props = defineProps({ id: { type: Number, required: true } })
 const route = useRoute()
@@ -131,6 +138,23 @@ function alDeslizar() {
   pegado = el.scrollHeight - el.scrollTop - el.clientHeight < 80
   if (pegado) nuevosAbajo.value = false
   if (el.scrollTop < 120) traerAnteriores()
+}
+
+function limpiarBloqueoScroll() {
+  const hayOverlay = document.querySelector(
+    'ion-modal.modal-default, ion-modal[is-open="true"], ion-alert, ion-action-sheet, ion-popover'
+  )
+  if (hayOverlay) return
+
+  document.body.classList.remove('backdrop-no-scroll')
+  document.body.style.removeProperty('overflow')
+  document.body.style.removeProperty('pointer-events')
+  document.documentElement.style.removeProperty('overflow')
+}
+
+function cerrarVisor() {
+  visor.value = null
+  requestAnimationFrame(() => limpiarBloqueoScroll())
 }
 /** Los mensajes viejos entran arriba sin mover lo que se está leyendo */
 async function traerAnteriores() {

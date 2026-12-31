@@ -1,31 +1,43 @@
 <template>
-    <ion-modal 
-    :is-open="isOpen" 
-    @willPresent="handleWillPresent"
-    @didDismiss="handleDismiss"
-    @didPresent="initGesture" 
-    class="image-viewer-modal"
-    :enter-animation="enterAnimation"
-    :leave-animation="leaveAnimation">
-        <ion-content>
-            <div class="modal-image-container" @click="toggleUI">
-                <!-- Modo Ambiente: la misma foto, difuminada, tiñe el fondo -->
+    <ion-modal
+        :is-open="isOpen"
+        :backdrop-dismiss="true"
+        @willPresent="handleWillPresent"
+        @didPresent="handleDidPresent"
+        @didDismiss="handleDidDismiss"
+        class="image-viewer-modal"
+        :enter-animation="enterAnimation"
+        :leave-animation="leaveAnimation"
+    >
+        <ion-content :scroll-y="false" class="viewer-content">
+            <div class="modal-image-container" @click="handleContainerClick">
                 <img v-if="isAmbientMode" :src="imageUrl" class="ambiente" alt="" aria-hidden="true" />
 
-                <transition name="fade">
-                    <ion-button v-show="showUI" class="close-image-btn" aria-label="Cerrar imagen" @click.stop="handleDismiss">
-                        <ion-icon :icon="closeOutline" slot="icon-only"></ion-icon>
-                    </ion-button>
-                </transition>
+                <ion-button
+                    class="close-image-btn"
+                    :class="{ 'is-hidden': !showUI }"
+                    aria-label="Cerrar imagen"
+                    @click.stop="requestClose"
+                >
+                    <ion-icon :icon="closeOutline" slot="icon-only"></ion-icon>
+                </ion-button>
 
-                <img ref="draggableImage" :src="imageUrl" class="fullscreen-img" alt="Imagen en pantalla completa" />
+                <img
+                    v-if="activeSrc"
+                    ref="draggableImage"
+                    :src="activeSrc"
+                    class="fullscreen-img"
+                    alt="Imagen en pantalla completa"
+                    @click.stop="handleImageClick"
+                />
+
             </div>
         </ion-content>
     </ion-modal>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, watch, onBeforeUnmount } from 'vue';
 import { IonModal, IonContent, IonButton, IonIcon, createGesture, createAnimation } from '@ionic/vue';
 import { closeOutline } from 'ionicons/icons';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -34,176 +46,227 @@ import { useAmbientMode } from '@/utils/useAmbientMode';
 
 const { isAmbientMode } = useAmbientMode();
 
-// --- NUEVO: Animación de Entrada (Fade + Scale) ---
-const enterAnimation = (baseEl) => {
-    const root = baseEl.shadowRoot;
-    
-    // Animación del fondo oscuro
-    const backdropAnimation = createAnimation()
-        .addElement(root.querySelector('ion-backdrop'))
-        .fromTo('opacity', '0.01', 'var(--backdrop-opacity)');
-
-    // Animación del contenedor de la imagen (Aparece y hace un ligero zoom desde 0.8 a 1)
-    const wrapperAnimation = createAnimation()
-        .addElement(root.querySelector('.modal-wrapper'))
-        .keyframes([
-            { offset: 0, opacity: '0', transform: 'scale(0.8)' },
-            { offset: 1, opacity: '1', transform: 'scale(1)' }
-        ]);
-
-    return createAnimation()
-        .addElement(baseEl)
-        .easing('ease-out')
-        .duration(250) // Duración en milisegundos
-        .addAnimation([backdropAnimation, wrapperAnimation]);
-};
-
-// --- NUEVO: Animación de Salida (Reversa) ---
-const leaveAnimation = (baseEl) => {
-    return enterAnimation(baseEl).direction('reverse');
-};
-
-// Propiedades que el componente recibirá desde fuera
 const props = defineProps({
-    isOpen: {
-        type: Boolean,
-        required: true
-    },
-    imageUrl: {
-        type: String,
-        required: true
-    }
+    isOpen: { type: Boolean, required: true },
+    imageUrl: { type: String, required: true }
 });
 
 const emit = defineEmits(['close']);
 
 const draggableImage = ref(null);
-let gesture = null;
-
-// Estado para controlar la visibilidad de los controles (botón cerrar, status bar)
 const showUI = ref(true);
+const activeSrc = ref('')
+let clearSrcTimer = null
+let gesture = null;
+let isClosing = false;
+let keyHandler = null;
 
-// Función para alternar el Modo Inmersivo
-const toggleUI = async () => {
-    showUI.value = !showUI.value;
-    
-    // Si estamos en un celular real, ocultamos/mostramos la barra del celular (batería, hora)
-    if (Capacitor.isNativePlatform()) {
-        try {
-            if (showUI.value) {
-                await StatusBar.show();
-            } else {
-                await StatusBar.hide();
-            }
-        } catch (e) {
-            console.warn("StatusBar plugin no disponible", e);
-        }
+const isDesktopViewport = () => window.matchMedia('(min-width: 768px)').matches;
+
+const enterAnimation = (baseEl) => {
+    const root = baseEl?.shadowRoot;
+    const anim = createAnimation().addElement(baseEl).easing('cubic-bezier(0.2, 0.8, 0.2, 1)').duration(240);
+
+    const backdrop = root?.querySelector('ion-backdrop');
+    if (backdrop) {
+        anim.addAnimation(
+            createAnimation().addElement(backdrop).fromTo('opacity', '0.01', 'var(--backdrop-opacity)')
+        );
     }
+
+    const wrapper = root?.querySelector('.modal-wrapper');
+    if (wrapper) {
+        anim.addAnimation(
+            createAnimation().addElement(wrapper).keyframes([
+                { offset: 0, opacity: '0', transform: 'scale(0.94)' },
+                { offset: 1, opacity: '1', transform: 'scale(1)' }
+            ])
+        );
+    }
+
+    return anim;
 };
 
-// --- NUEVO: Forzar iconos blancos al abrir ---
-const handleWillPresent = async () => {
-    if (Capacitor.isNativePlatform()) {
-        try {
-            // Style.Dark hace que el texto y los iconos sean BLANCOS
-            await StatusBar.setStyle({ style: Style.Dark });
-        } catch (e) {
-            console.warn("Error al cambiar estilo de StatusBar", e);
-        }
-    }
-};
+const leaveAnimation = (baseEl) => enterAnimation(baseEl).direction('reverse');
 
-const handleDismiss = async () => {
-    emit('close'); // Avisamos al padre que cierre el modal
-
-    if (Capacitor.isNativePlatform()) {
-        try {
-            // 1. Restaurar visibilidad si estaba oculta
-            if (!showUI.value) {
-                await StatusBar.show();
-            }
-            
-            // 2. Restaurar el color al default del sistema/tema de tu app
-            // (Style.Default se adapta automáticamente si el celular está en modo claro u oscuro)
-            await StatusBar.setStyle({ style: Style.Default });
-        } catch (e) {
-            console.warn("StatusBar plugin no disponible", e);
-        }
-    }
-
+const destroyGesture = () => {
     if (gesture) {
         gesture.destroy();
         gesture = null;
     }
+};
 
-    setTimeout(() => {
-        if (draggableImage.value) {
-            draggableImage.value.style.transform = `translateY(0px)`;
-            draggableImage.value.style.transition = 'none';
+const detachKeyListener = () => {
+    if (keyHandler) {
+        window.removeEventListener('keydown', keyHandler);
+        keyHandler = null;
+    }
+};
+
+const cleanupBodyScrollLock = () => {
+    const hasActiveOverlay = document.querySelector(
+        'ion-modal.modal-default, ion-modal[is-open="true"], ion-alert, ion-action-sheet, ion-popover'
+    );
+    if (hasActiveOverlay) return;
+
+    document.body.classList.remove('backdrop-no-scroll');
+    document.body.style.removeProperty('overflow');
+    document.body.style.removeProperty('pointer-events');
+    document.documentElement.style.removeProperty('overflow');
+};
+
+const requestClose = () => {
+    if (isClosing) return;
+    isClosing = true;
+    destroyGesture();
+    detachKeyListener();
+    emit('close');
+};
+
+const handleContainerClick = () => {
+    if (isDesktopViewport()) {
+        return; // En desktop solo cierra el backdrop, el botón X o Escape
+    }
+    toggleUI();
+};
+
+
+const toggleUI = async () => {
+    showUI.value = !showUI.value;
+    if (Capacitor.isNativePlatform()) {
+        try {
+            showUI.value ? await StatusBar.show() : await StatusBar.hide();
+        } catch (e) {
+            console.warn('StatusBar plugin no disponible', e);
         }
-        showUI.value = true; // Reseteamos el estado para la próxima vez que se abra
-    }, 300);
+    }
+};
+
+const handleWillPresent = async () => {
+    isClosing = false;
+    if (draggableImage.value) {
+        draggableImage.value.style.transition = 'none';
+        draggableImage.value.style.transform = 'translateY(0px)';
+    }
+    if (Capacitor.isNativePlatform()) {
+        try {
+            await StatusBar.setStyle({ style: Style.Dark });
+        } catch (e) {
+            console.warn('Error al cambiar estilo de StatusBar', e);
+        }
+    }
+};
+
+const handleDidPresent = () => {
+    initGesture();
+    detachKeyListener();
+    keyHandler = (e) => {
+        if (e.key === 'Escape') requestClose();
+    };
+    window.addEventListener('keydown', keyHandler);
+};
+
+watch(
+  () => [props.isOpen, props.imageUrl],
+  ([open, url]) => {
+    if (open && url) {
+      clearTimeout(clearSrcTimer)
+      activeSrc.value = url
+    }
+  },
+  { immediate: true }
+)
+
+const handleDidDismiss = async () => {
+    destroyGesture();
+    detachKeyListener();
+    isClosing = false;
+    showUI.value = true;
+
+    if (draggableImage.value) {
+        draggableImage.value.style.transition = 'none';
+        draggableImage.value.style.transform = 'translateY(0px)';
+    }
+
+    if (Capacitor.isNativePlatform()) {
+        try {
+            await StatusBar.show();
+            await StatusBar.setStyle({ style: Style.Default });
+        } catch (e) {
+            console.warn('StatusBar plugin no disponible', e);
+        }
+    }
+
+    cleanupBodyScrollLock();
+    if (props.isOpen) emit('close');
+
+    clearTimeout(clearSrcTimer)
+    clearSrcTimer = setTimeout(() => {
+        if (!props.isOpen) activeSrc.value = ''
+    }, 120)
+
+    if (props.isOpen) emit('close')
 };
 
 const initGesture = () => {
-    if (!draggableImage.value) return;
+    destroyGesture();
+    if (!draggableImage.value || isDesktopViewport()) return;
 
     gesture = createGesture({
         el: draggableImage.value,
         gestureName: 'swipe-to-close',
         direction: 'y',
-
         onStart: () => {
+            if (!draggableImage.value) return;
             draggableImage.value.style.transition = 'none';
-            // Opcional: Mostrar la UI si el usuario empieza a deslizar
-            if (!showUI.value) toggleUI(); 
+            if (!showUI.value) showUI.value = true;
         },
-
         onMove: (detail) => {
+            if (!draggableImage.value) return;
             draggableImage.value.style.transform = `translateY(${detail.deltaY}px)`;
         },
-
         onEnd: (detail) => {
-            draggableImage.value.style.transition = 'transform 0.3s ease-out';
-
+            if (!draggableImage.value) return;
+            draggableImage.value.style.transition = 'transform 0.2s ease-out';
             if (Math.abs(detail.deltaY) > 150) {
-                const direccion = detail.deltaY > 0 ? 1 : -1;
-                draggableImage.value.style.transform = `translateY(${direccion * 100}vh)`;
-
-                setTimeout(() => {
-                    handleDismiss();
-                }, 200);
+                const dir = detail.deltaY > 0 ? 1 : -1;
+                draggableImage.value.style.transform = `translateY(${dir * 100}vh)`;
+                requestClose();
             } else {
-                draggableImage.value.style.transform = `translateY(0px)`;
+                draggableImage.value.style.transform = 'translateY(0px)';
             }
         }
     });
-
     gesture.enable(true);
 };
+const handleImageClick = () => {
+    if (isDesktopViewport()) {
+        return;
+    }
+    toggleUI();
+};
+
+
+onBeforeUnmount(() => {
+    destroyGesture();
+    detachKeyListener();
+});
 </script>
 
 <style scoped>
-/* Transición suave para ocultar/mostrar el botón de cerrar */
-.fade-enter-active,
-.fade-leave-active {
-    transition: opacity 0.3s ease;
+.fullscreen-img,
+.ambiente {
+  color: transparent;
+  font-size: 0;
 }
 
-.fade-enter-from,
-.fade-leave-to {
-    opacity: 0;
-}
-
-.ambiente { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(30px) saturate(1.3) brightness(0.5); transform: scale(1.2); }
-/* --- RESTO DE TU CSS ORIGINAL --- */
 ion-modal.image-viewer-modal {
-    --background: rgba(0, 0, 0, 0.95);
+    --background: rgba(9, 11, 18, 0.96);
+    --backdrop-opacity: 0.72;
 }
 
-ion-modal.image-viewer-modal ion-content {
-    --background: #000 !important;
-    --background: transparent; /* Importante para el blur */
+.viewer-content {
+    --background: transparent;
 }
 
 .modal-image-container {
@@ -214,6 +277,16 @@ ion-modal.image-viewer-modal ion-content {
     height: 100%;
     position: relative;
     overflow: hidden;
+}
+
+.ambiente {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(32px) saturate(1.3) brightness(0.45);
+    transform: scale(1.2);
 }
 
 .fullscreen-img {
@@ -227,24 +300,25 @@ ion-modal.image-viewer-modal ion-content {
 
 .close-image-btn {
     position: absolute;
-    top: calc(20px + var(--ion-safe-area-top, 0px));
-    right: 15px;
+    top: calc(16px + var(--ion-safe-area-top, 0px));
+    right: 16px;
     z-index: 100;
-    --background: rgba(100, 100, 100, 0.6);
+    --background: rgba(26, 32, 44, 0.78);
     --border-radius: 50%;
     --padding-start: 0;
     --padding-end: 0;
-    --border-color: 0.5px solid rgba(255, 255, 255, 0.3);
     width: 44px;
     height: 44px;
     min-width: 44px;
     min-height: 44px;
     margin: 0;
-    transition: background 0.2s ease;
+    opacity: 1;
+    transition: opacity 0.2s ease, background 0.2s ease;
 }
 
-.close-image-btn:hover {
-    opacity: 1;
+.close-image-btn.is-hidden {
+    opacity: 0;
+    pointer-events: none;
 }
 
 .close-image-btn ion-icon {
@@ -252,9 +326,26 @@ ion-modal.image-viewer-modal ion-content {
     font-size: 20px !important;
 }
 
-.close-image-btn:hover,
-.close-image-btn:active {
-    --background: rgba(100, 100, 100, 0.9);
-}
+@media (min-width: 768px) {
+    ion-modal.image-viewer-modal {
+        --width: min(92vw, 1120px);
+        --height: min(88vh, 820px);
+        --border-radius: var(--lau-r-3, 22px);
+        --box-shadow: var(--lau-sombra-3, 0 24px 64px -12px rgba(0, 0, 0, 0.75));
+    }
 
+    .modal-image-container {
+        padding: 28px;
+        box-sizing: border-box;
+        cursor: default;
+    }
+
+    .fullscreen-img {
+        max-width: 100%;
+        max-height: 100%;
+        border-radius: var(--lau-r-2, 14px);
+        cursor: default;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+    }
+}
 </style>
